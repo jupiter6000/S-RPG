@@ -1,4 +1,3 @@
-
 # Unity generated folders
 [Ll]ibrary/
 [Tt]emp/
@@ -24,10 +23,12 @@
 *.opendb
 *.VC.db
 *.VC.VC.opendb
+*.slnx
 
 # IDE cache
 .vs/
 .idea/
+.vscode/
 .vscode/*
 !.vscode/extensions.json
 !.vscode/settings.json
