@@ -16,6 +16,6 @@ MonoBehaviour:
   maxHP: 100
   attack: 20
   defense: 10
-  movementRange: 2
+  movementRange: 1
   attackRange: 1
   attackInterval: 1.5

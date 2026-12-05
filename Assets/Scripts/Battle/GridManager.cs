@@ -9,8 +9,8 @@ public class GridManager : MonoBehaviour
     [SerializeField] private Tilemap groundTilemap;
 
     [Header("Map Settings")]
-    [SerializeField] private int width = 20;
-    [SerializeField] private int height = 15;
+    [SerializeField] private int width = 30;
+    [SerializeField] private int height = 20;
 
     [SerializeField] private Vector3Int origin = Vector3Int.zero;
 
