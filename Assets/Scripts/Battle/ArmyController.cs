@@ -30,6 +30,7 @@ public class ArmyController : MonoBehaviour
     public ArmyFaction Faction { get; private set; }
     public Vector3Int CurrentCell { get; private set; }
     public int CurrentHP { get; private set; }
+    public int MaxHP => armyData.MaxHP;
 
     public ArmyData Data => armyData;
     public bool IsSelected => isSelected;
