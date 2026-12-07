@@ -1,4 +1,5 @@
 
+using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -11,6 +12,9 @@ public class ArmySelectionManager : MonoBehaviour
     private ArmyController selectedArmy;
 
     public ArmyController SelectedArmy => selectedArmy;
+
+    // Raised with the newly selected Army, or null when nothing is selected.
+    public event Action<ArmyController> SelectionChanged;
 
     private void Awake()
     {
@@ -107,8 +111,15 @@ public class ArmySelectionManager : MonoBehaviour
         SelectArmy(clickedArmy);
     }
 
-    private void SelectArmy(ArmyController army)
+    // Select a Player Army. Used by map clicks, unit cards and hotkeys.
+    public void SelectArmy(ArmyController army)
     {
+        if (army == null || army.IsDead)
+            return;
+
+        if (army.Faction != ArmyFaction.Player)
+            return;
+
         if (selectedArmy == army)
             return;
 
@@ -116,20 +127,32 @@ public class ArmySelectionManager : MonoBehaviour
 
         selectedArmy = army;
         selectedArmy.SetSelected(true);
+        selectedArmy.Defeated += OnSelectedArmyDefeated;
 
         Debug.Log(
             $"Selected: {selectedArmy.name} | " +
             $"HP: {selectedArmy.CurrentHP}"
         );
+
+        SelectionChanged?.Invoke(selectedArmy);
     }
 
-    private void DeselectArmy()
+    public void DeselectArmy()
     {
         if (selectedArmy == null)
             return;
 
+        selectedArmy.Defeated -= OnSelectedArmyDefeated;
         selectedArmy.SetSelected(false);
         selectedArmy = null;
+
+        SelectionChanged?.Invoke(null);
+    }
+
+    private void OnSelectedArmyDefeated(ArmyController army)
+    {
+        if (army == selectedArmy)
+            DeselectArmy();
     }
 
     // ==========================================
