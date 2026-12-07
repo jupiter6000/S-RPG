@@ -72,49 +72,15 @@ public class CellReservationManager : MonoBehaviour
         return owner == army;
     }
 
-    // Atomically reserve all cells in a path, excluding path[0] (current cell).
-    public bool TryReservePath(
-        ArmyController army,
-        List<Vector3Int> path)
+    // Reserve a single cell ahead of the Army (rolling reservation).
+    // Armies reserve only the next cell they step into, so a long
+    // route does not lock tiles that other Armies need.
+    public bool TryReserveCell(ArmyController army, Vector3Int cell)
     {
-        if (army == null || path == null || path.Count < 2)
+        if (!IsCellAvailable(cell, army))
             return false;
 
-        if (path[0] != army.CurrentCell)
-        {
-            Debug.LogWarning(
-                $"{army.name}: path starts at {path[0]}, but current cell is {army.CurrentCell}."
-            );
-            return false;
-        }
-
-        // Ensure this Army still owns its current cell.
-        if (!cellOwners.TryGetValue(army.CurrentCell, out ArmyController currentOwner) ||
-            currentOwner != army)
-        {
-            Debug.LogError(
-                $"{army.name}: cannot reserve path because it does not own its current cell {army.CurrentCell}."
-            );
-            return false;
-        }
-
-        // Validate every destination before changing any reservation.
-        for (int i = 1; i < path.Count; i++)
-        {
-            if (!IsCellAvailable(path[i], army))
-            {
-                return false;
-            }
-        }
-
-        // All cells are available. Replace this Army's previous future route.
-        ReleaseFutureReservations(army);
-
-        for (int i = 1; i < path.Count; i++)
-        {
-            cellOwners[path[i]] = army;
-        }
-
+        cellOwners[cell] = army;
         return true;
     }
 
