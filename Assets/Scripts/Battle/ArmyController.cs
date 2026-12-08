@@ -60,7 +60,7 @@ public class ArmyController : MonoBehaviour
     // Raised whenever this Army's HP changes.
     public event Action<ArmyController> HealthChanged;
 
-    // Raised once, right before this Army is removed from the battle.
+    // Raised once, right before this Army is taken off the field.
     public event Action<ArmyController> Defeated;
 
     // Clear static events even when domain reload is disabled.
@@ -643,6 +643,9 @@ public class ArmyController : MonoBehaviour
 
         Defeated?.Invoke(this);
 
-        Destroy(gameObject);
+        // Take the Army off the field, but keep the object and its data:
+        // later systems (rout, casualty report, veterans) still need it.
+        // Inactive objects are skipped by FindObjectsByType, physics and rendering.
+        gameObject.SetActive(false);
     }
 }

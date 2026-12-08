@@ -29,6 +29,10 @@ public class ArmySelectionManager : MonoBehaviour
 
     private void Update()
     {
+        // No orders once the battle has ended.
+        if (BattleEndController.IsBattleOver)
+            return;
+
         // Left mouse button: Select Player Army.
         if (Input.GetMouseButtonDown(0))
         {
@@ -115,6 +119,9 @@ public class ArmySelectionManager : MonoBehaviour
     public void SelectArmy(ArmyController army)
     {
         if (army == null || army.IsDead)
+            return;
+
+        if (BattleEndController.IsBattleOver)
             return;
 
         if (army.Faction != ArmyFaction.Player)
