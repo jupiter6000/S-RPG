@@ -10,12 +10,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e4370e3e080052e4997baf885bff6d6f, type: 3}
-  m_Name: EnemyInfantry
+  m_Name: EnemyGuard
   m_EditorClassIdentifier: Assembly-CSharp::ArmyData
-  armyName: Infantry
+  armyName: Guard
+  unitClass: 0
+  unitSprite: {fileID: 0}
+  portrait: {fileID: 0}
   maxHP: 120
   attack: 18
   defense: 12
+  moveSpeed: 2.5
   movementRange: 1
   attackRange: 1
   attackInterval: 1.5

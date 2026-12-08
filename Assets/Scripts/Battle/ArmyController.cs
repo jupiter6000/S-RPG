@@ -11,8 +11,6 @@ public class ArmyController : MonoBehaviour
     [SerializeField] private ArmyData armyData;
 
     [Header("Movement")]
-    [SerializeField] private float movementSpeed = 3.5f;
-
     [Tooltip("Seconds to wait for a blocked cell to clear before looking for a detour.")]
     [SerializeField] private float blockedWaitTime = 0.5f;
 
@@ -134,6 +132,10 @@ public class ArmyController : MonoBehaviour
         }
 
         CurrentHP = armyData.MaxHP;
+
+        // Each unit class can have its own map sprite (e.g. Archer = triangle).
+        if (armyData.UnitSprite != null)
+            spriteRenderer.sprite = armyData.UnitSprite;
 
         transform.position = gridManager.CellToWorld(cell);
 
@@ -336,7 +338,7 @@ public class ArmyController : MonoBehaviour
                 transform.position = Vector3.MoveTowards(
                     transform.position,
                     targetPosition,
-                    movementSpeed * Time.deltaTime
+                    armyData.MoveSpeed * Time.deltaTime
                 );
 
                 yield return null;

@@ -375,7 +375,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArmyController
   armyData: {fileID: 0}
-  movementSpeed: 2.5
   autoAcquireTarget: 1
   targetSearchInterval: 1
 --- !u!58 &2802909677530672124

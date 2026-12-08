@@ -10,12 +10,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e4370e3e080052e4997baf885bff6d6f, type: 3}
-  m_Name: PlayerInfantry
+  m_Name: EnemyArcher
   m_EditorClassIdentifier: Assembly-CSharp::ArmyData
-  armyName: Infantry
-  maxHP: 100
-  attack: 20
-  defense: 10
+  armyName: Archer
+  unitClass: 1
+  unitSprite: {fileID: 21300000, guid: 2c650bba1a034362b970adee25734dda, type: 3}
+  portrait: {fileID: 0}
+  maxHP: 120
+  attack: 18
+  defense: 12
+  moveSpeed: 2.5
   movementRange: 1
-  attackRange: 1
-  attackInterval: 1.5
+  attackRange: 3
+  attackInterval: 0.75
