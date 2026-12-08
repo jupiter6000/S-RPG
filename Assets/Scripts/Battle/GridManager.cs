@@ -16,6 +16,7 @@ public class GridManager : MonoBehaviour
 
     public int Width => width;
     public int Height => height;
+    public Vector3Int Origin => origin;
 
     // Convert world position to grid coordinate
     public Vector3Int WorldToCell(Vector3 worldPosition)
@@ -48,18 +49,7 @@ public class GridManager : MonoBehaviour
     // Check whether an army can move to this cell
     public bool IsWalkable(Vector3Int cell)
     {
-        // Check map boundaries.
-        if (cell.x < origin.x ||
-            cell.x >= origin.x + Width ||
-            cell.y < origin.y ||
-            cell.y >= origin.y + Height)
-        {
-            return false;
-        }
-
-        // Check whether the ground tile exists.
-        return groundTilemap != null &&
-            groundTilemap.HasTile(cell);
+        return IsInsideBounds(cell) && HasGround(cell);
     }
 
     // Convert a world position and validate the target cell

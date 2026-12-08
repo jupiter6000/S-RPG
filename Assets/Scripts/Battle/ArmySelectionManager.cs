@@ -1,5 +1,4 @@
 
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -17,6 +16,11 @@ public class ArmySelectionManager : MonoBehaviour
     {
         if (mainCamera == null)
             mainCamera = Camera.main;
+
+        // Real-time with pause is a core rule, so make sure the
+        // battle always has a pause controller.
+        if (FindAnyObjectByType<BattlePauseController>() == null)
+            gameObject.AddComponent<BattlePauseController>();
     }
 
     private void Update()
@@ -89,8 +93,12 @@ public class ArmySelectionManager : MonoBehaviour
         ArmyController clickedArmy =
             GetArmyUnderMouse(worldPosition);
 
+        // Clicking empty ground clears the selection.
         if (clickedArmy == null)
+        {
+            DeselectArmy();
             return;
+        }
 
         // Only Player armies can be selected.
         if (clickedArmy.Faction != ArmyFaction.Player)
@@ -179,17 +187,6 @@ public class ArmySelectionManager : MonoBehaviour
 
     private void MoveSelectedArmy(Vector3 worldPosition)
     {
-        // Stop the previous movement.
-        selectedArmy.StopMovement();
-        
-        //Clear the previous target
-        selectedArmy.ClearAttackTarget();
-
-        Vector3Int startCell =
-            gridManager.WorldToCell(
-                selectedArmy.transform.position
-            );
-
         Vector3Int targetCell =
             gridManager.WorldToCell(worldPosition);
 
@@ -199,47 +196,21 @@ public class ArmySelectionManager : MonoBehaviour
             return;
         }
 
-        // Collect occupied cells.
-        HashSet<Vector3Int> blockedCells =
-            new HashSet<Vector3Int>();
+        // A movement command replaces the previous target.
+        selectedArmy.ClearAttackTarget();
 
-        ArmyController[] allArmies =
-            FindObjectsByType<ArmyController>(
-                FindObjectsSortMode.None
-            );
-
-        foreach (ArmyController army in allArmies)
-        {
-            if (army == selectedArmy)
-                continue;
-
-            blockedCells.Add(army.CurrentCell);
-        }
-
-        // Find path using A*.
-        List<Vector3Int> path =
-            GridPathfinder.FindPath(
-                gridManager,
-                startCell,
-                targetCell,
-                blockedCells
-            );
-
-        if (path == null || path.Count < 2)
+        // The Army plans its own route around occupied and reserved
+        // cells. If it is mid-step, it turns after reaching the next cell.
+        if (!selectedArmy.MoveTo(targetCell))
         {
             Debug.Log(
-                $"No valid path: {startCell} -> {targetCell}"
+                $"No valid path: {selectedArmy.CurrentCell} -> {targetCell}"
             );
             return;
         }
 
-        // A movement command replaces the previous target.
-        selectedArmy.ClearAttackTarget();
-
         Debug.Log(
             $"Move command: {selectedArmy.name} -> {targetCell}"
         );
-
-        selectedArmy.MoveAlongPath(path, gridManager);
     }
 }

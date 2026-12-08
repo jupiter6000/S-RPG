@@ -12,6 +12,12 @@ public class ArmyController : MonoBehaviour
     [Header("Movement")]
     [SerializeField] private float movementSpeed = 3.5f;
 
+    [Tooltip("Seconds to wait for a blocked cell to clear before looking for a detour.")]
+    [SerializeField] private float blockedWaitTime = 0.5f;
+
+    [Tooltip("Seconds of being blocked with no detour before the Army gives up and stops.")]
+    [SerializeField] private float blockedGiveUpTime = 2f;
+
     [Header("Enemy AI")]
     [SerializeField] private bool autoAcquireTarget = true;
     [SerializeField] private float targetSearchInterval = 1f;
@@ -21,6 +27,16 @@ public class ArmyController : MonoBehaviour
 
     private Coroutine movementCoroutine;
     private Coroutine combatCoroutine;
+
+    // Movement orders are applied between steps, so an Army never
+    // snaps back to the previous cell when it is given a new order.
+    private Vector3Int destinationCell;
+    private Vector3Int pendingDestination;
+    private bool hasPendingDestination;
+    private bool stopRequested;
+
+    // The target's cell when the current approach route was planned.
+    private Vector3Int chaseTargetCell;
 
     private Color factionColor;
     private bool isSelected;
@@ -35,7 +51,10 @@ public class ArmyController : MonoBehaviour
     public ArmyData Data => armyData;
     public bool IsSelected => isSelected;
     public bool IsMoving => movementCoroutine != null;
+    public Vector3Int Destination => destinationCell;
     public ArmyController CurrentTarget { get; private set; }
+
+    private static bool IsGamePaused => Time.timeScale <= 0f;
 
     private void Awake()
     {
@@ -45,6 +64,7 @@ public class ArmyController : MonoBehaviour
     private void Update()
     {
         // Enemy armies automatically acquire a nearby Player army.
+        // Time.deltaTime is 0 while paused, so this also waits during pause.
         if (Faction == ArmyFaction.Enemy &&
             autoAcquireTarget &&
             CurrentTarget == null &&
@@ -87,11 +107,14 @@ public class ArmyController : MonoBehaviour
         gridManager = manager;
 
         CurrentCell = cell;
+        destinationCell = cell;
+
         if (!CellReservationManager.Instance.RegisterArmy(this, CurrentCell))
         {
             Debug.LogError($"{name} could not register its starting cell.");
             return;
         }
+
         CurrentHP = armyData.MaxHP;
 
         transform.position = gridManager.CellToWorld(cell);
@@ -128,7 +151,49 @@ public class ArmyController : MonoBehaviour
     // MOVEMENT
     // ==========================================
 
-    public void StopMovement()
+    // Order the Army to walk to a cell.
+    // If it is already walking, it finishes its current step first and
+    // then turns toward the new destination (no snapping back).
+    // Returns false when the order is clearly impossible.
+    public bool MoveTo(Vector3Int targetCell)
+    {
+        if (isDead || gridManager == null)
+            return false;
+
+        if (!gridManager.IsWalkable(targetCell))
+            return false;
+
+        if (IsMoving)
+        {
+            pendingDestination = targetCell;
+            hasPendingDestination = true;
+            stopRequested = false;
+            return true;
+        }
+
+        if (targetCell == CurrentCell)
+            return true;
+
+        List<Vector3Int> path = FindPathTo(targetCell);
+
+        if (path == null)
+            return false;
+
+        StartPath(path);
+        return true;
+    }
+
+    // Stop at the next cell. Never leaves the Army between two cells.
+    public void RequestStop()
+    {
+        hasPendingDestination = false;
+
+        if (IsMoving)
+            stopRequested = true;
+    }
+
+    // Used only when the Army is removed from the battle.
+    private void HaltImmediately()
     {
         if (movementCoroutine != null)
         {
@@ -136,63 +201,114 @@ public class ArmyController : MonoBehaviour
             movementCoroutine = null;
         }
 
+        stopRequested = false;
+        hasPendingDestination = false;
+
         if (CellReservationManager.Instance != null)
-        {
             CellReservationManager.Instance.ReleaseFutureReservations(this);
-        }
-
-
-        // Đưa sprite về ô cuối cùng đã đến.
-        if (gridManager != null)
-        {
-            transform.position = gridManager.CellToWorld(CurrentCell);
-        }
     }
 
-    public void MoveAlongPath(
-        List<Vector3Int> path,
-        GridManager manager)
+    private void StartPath(List<Vector3Int> path)
     {
-        if (isDead || path == null || path.Count < 2 || manager == null)
-            return;
-
-        if (CellReservationManager.Instance == null)
-        {
-            Debug.LogError("Cannot move Army: CellReservationManager is missing.");
-            return;
-        }
-
-        // Cancel the previous route first. This releases its future
-        // reservations but keeps the cell currently occupied by this Army.
-        StopMovement();
-
-        gridManager = manager;
-
-        if (path[0] != CurrentCell)
-        {
-            Debug.LogWarning(
-                $"{name}: Path starts at {path[0]}, but Army is at {CurrentCell}."
-            );
-            return;
-        }
-
-        // Reserve the complete route before starting interpolation.
-        if (!CellReservationManager.Instance.TryReservePath(this, path))
-        {
-            Debug.Log(
-                $"{name}: Movement rejected because one or more cells are reserved."
-            );
-            return;
-        }
-
+        destinationCell = path[path.Count - 1];
+        stopRequested = false;
+        hasPendingDestination = false;
         movementCoroutine = StartCoroutine(MoveRoutine(path));
+    }
+
+    private List<Vector3Int> FindPathTo(Vector3Int targetCell)
+    {
+        List<Vector3Int> path = GridPathfinder.FindPath(
+            gridManager,
+            CurrentCell,
+            targetCell,
+            GetBlockedCells()
+        );
+
+        return path != null && path.Count >= 2 ? path : null;
     }
 
     private IEnumerator MoveRoutine(List<Vector3Int> path)
     {
-        for (int i = 1; i < path.Count; i++)
+        CellReservationManager reservations = CellReservationManager.Instance;
+
+        if (reservations == null)
         {
-            Vector3Int nextCell = path[i];
+            Debug.LogError($"{name}: Cannot move, CellReservationManager is missing.");
+            movementCoroutine = null;
+            yield break;
+        }
+
+        int index = 1;
+        float blockedTimer = 0f;
+        float totalBlockedTimer = 0f;
+
+        while (!isDead)
+        {
+            // Orders given during the previous step are applied here,
+            // when the Army is standing exactly on a cell.
+            if (stopRequested)
+                break;
+
+            if (hasPendingDestination)
+            {
+                hasPendingDestination = false;
+
+                if (pendingDestination == CurrentCell)
+                    break;
+
+                List<Vector3Int> newPath = FindPathTo(pendingDestination);
+
+                if (newPath == null)
+                {
+                    Debug.Log($"{name}: No valid path to {pendingDestination}.");
+                    break;
+                }
+
+                path = newPath;
+                index = 1;
+                destinationCell = path[path.Count - 1];
+            }
+
+            if (index >= path.Count)
+                break;
+
+            Vector3Int nextCell = path[index];
+
+            // Rolling reservation: claim only the next cell.
+            if (!reservations.TryReserveCell(this, nextCell))
+            {
+                blockedTimer += Time.deltaTime;
+                totalBlockedTimer += Time.deltaTime;
+
+                if (totalBlockedTimer >= blockedGiveUpTime)
+                {
+                    Debug.Log($"{name}: Route to {destinationCell} stayed blocked. Stopping.");
+                    break;
+                }
+
+                if (blockedTimer >= blockedWaitTime)
+                {
+                    blockedTimer = 0f;
+
+                    // Try a detour around whoever is in the way.
+                    List<Vector3Int> detour = FindPathTo(destinationCell);
+
+                    if (detour != null)
+                    {
+                        path = detour;
+                        index = 1;
+                    }
+                }
+
+                yield return null;
+                continue;
+            }
+
+            blockedTimer = 0f;
+            totalBlockedTimer = 0f;
+
+            // Walk into the reserved cell. Time.deltaTime is 0 while paused.
             Vector3 targetPosition = gridManager.CellToWorld(nextCell);
 
             while (Vector3.Distance(transform.position, targetPosition) > 0.01f)
@@ -206,35 +322,23 @@ public class ArmyController : MonoBehaviour
                 yield return null;
             }
 
-            Vector3Int previousCell = CurrentCell;
-
-            // The destination must still be reserved by this Army.
-            // Transfer the cell ownership before committing the visual position.
-            if (CellReservationManager.Instance == null ||
-                !CellReservationManager.Instance.EnterCell(
-                    this,
-                    previousCell,
-                    nextCell))
+            if (!reservations.EnterCell(this, CurrentCell, nextCell))
             {
-                Debug.LogError(
-                    $"{name}: Failed to enter reserved cell {nextCell}. Movement stopped."
-                );
-
-                movementCoroutine = null;
-
-                if (CellReservationManager.Instance != null)
-                {
-                    CellReservationManager.Instance.ReleaseFutureReservations(this);
-                }
-
-                transform.position = gridManager.CellToWorld(CurrentCell);
-                yield break;
+                Debug.LogError($"{name}: Failed to enter reserved cell {nextCell}. Movement stopped.");
+                break;
             }
 
             CurrentCell = nextCell;
             transform.position = targetPosition;
+            index++;
         }
 
+        reservations.ReleaseFutureReservations(this);
+        transform.position = gridManager.CellToWorld(CurrentCell);
+
+        destinationCell = CurrentCell;
+        stopRequested = false;
+        hasPendingDestination = false;
         movementCoroutine = null;
     }
 
@@ -251,10 +355,10 @@ public class ArmyController : MonoBehaviour
             return;
 
         ClearAttackTarget();
-
-        StopMovement();
+        RequestStop();
 
         CurrentTarget = target;
+        chaseTargetCell = target.CurrentCell;
 
         Debug.Log(
             $"{gameObject.name} target set to {target.gameObject.name}"
@@ -319,18 +423,23 @@ public class ArmyController : MonoBehaviour
         while (CurrentTarget != null && !isDead)
         {
             if (CurrentTarget.isDead)
+                break;
+
+            // Orders can be given while paused, but nothing resolves.
+            if (IsGamePaused)
             {
-                CurrentTarget = null;
-                combatCoroutine = null;
-                yield break;
+                yield return null;
+                continue;
             }
 
-            // Already within attack range.
             if (IsTargetInAttackRange(CurrentTarget))
             {
-                if (movementCoroutine != null)
+                // Finish the current step before attacking.
+                if (IsMoving)
                 {
-                    StopMovement();
+                    RequestStop();
+                    yield return null;
+                    continue;
                 }
 
                 AttackTarget(CurrentTarget);
@@ -338,39 +447,38 @@ public class ArmyController : MonoBehaviour
                 yield return new WaitForSeconds(
                     Mathf.Max(0.1f, armyData.AttackInterval)
                 );
+
+                continue;
+            }
+
+            if (IsMoving)
+            {
+                // The target moved since this route was planned:
+                // stop at the next cell, then plan a new approach.
+                if (CurrentTarget.CurrentCell != chaseTargetCell)
+                    RequestStop();
+
+                yield return null;
+                continue;
+            }
+
+            List<Vector3Int> approachPath =
+                FindPathToAttackPosition(CurrentTarget);
+
+            if (approachPath != null && approachPath.Count >= 2)
+            {
+                chaseTargetCell = CurrentTarget.CurrentCell;
+                StartPath(approachPath);
+                yield return null;
             }
             else
             {
-                // Find a reachable cell within attack range.
-                List<Vector3Int> approachPath =
-                    FindPathToAttackPosition(CurrentTarget);
-
-                if (approachPath != null &&
-                    approachPath.Count >= 2)
-                {
-                    MoveAlongPath(approachPath, gridManager);
-
-                    if (!IsMoving)
-                    {
-                        // A reservation conflict may have rejected the route.
-                        yield return new WaitForSeconds(0.25f);
-                    }
-                    else
-                    {
-                        while (IsMoving && CurrentTarget != null)
-                        {
-                            yield return null;
-                        }
-                    }
-                }
-                else
-                {
-                    // Retry later if there is currently no route.
-                    yield return new WaitForSeconds(0.5f);
-                }
+                // No route right now. Retry later.
+                yield return new WaitForSeconds(0.5f);
             }
         }
 
+        CurrentTarget = null;
         combatCoroutine = null;
     }
 
@@ -500,7 +608,7 @@ public class ArmyController : MonoBehaviour
         isDead = true;
 
         ClearAttackTarget();
-        StopMovement();
+        HaltImmediately();
 
         if (CellReservationManager.Instance != null)
         {
