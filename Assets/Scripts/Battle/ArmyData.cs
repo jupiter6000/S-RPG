@@ -7,11 +7,12 @@ public enum ArmyFaction
     Enemy
 }
 
-// Phase 1 unit classes. Cavalry is added in a later step.
+// Phase 1 unit classes.
 public enum UnitClass
 {
     Guard,
-    Archer
+    Archer,
+    Cavalry
 }
 
 [CreateAssetMenu(
