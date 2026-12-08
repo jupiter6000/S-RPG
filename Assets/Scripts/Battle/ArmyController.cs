@@ -1,4 +1,5 @@
 
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -53,6 +54,23 @@ public class ArmyController : MonoBehaviour
     public bool IsMoving => movementCoroutine != null;
     public Vector3Int Destination => destinationCell;
     public ArmyController CurrentTarget { get; private set; }
+    public bool IsDead => isDead;
+
+    // Raised when any Army finishes Initialize (e.g. after spawning).
+    public static event Action<ArmyController> AnyArmyInitialized;
+
+    // Raised whenever this Army's HP changes.
+    public event Action<ArmyController> HealthChanged;
+
+    // Raised once, right before this Army is removed from the battle.
+    public event Action<ArmyController> Defeated;
+
+    // Clear static events even when domain reload is disabled.
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        AnyArmyInitialized = null;
+    }
 
     private static bool IsGamePaused => Time.timeScale <= 0f;
 
@@ -129,6 +147,8 @@ public class ArmyController : MonoBehaviour
 
         gameObject.name = $"{faction}_{armyData.ArmyName}";
         targetSearchTimer = Mathf.Max(0.1f, targetSearchInterval);
+
+        AnyArmyInitialized?.Invoke(this);
     }
 
     // ==========================================
@@ -594,6 +614,8 @@ public class ArmyController : MonoBehaviour
             $"HP: {CurrentHP}/{armyData.MaxHP}"
         );
 
+        HealthChanged?.Invoke(this);
+
         if (CurrentHP <= 0)
         {
             Die();
@@ -616,6 +638,8 @@ public class ArmyController : MonoBehaviour
         }
 
         Debug.Log($"{gameObject.name} has been defeated.");
+
+        Defeated?.Invoke(this);
 
         Destroy(gameObject);
     }

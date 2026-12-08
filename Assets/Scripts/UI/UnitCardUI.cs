@@ -1,0 +1,200 @@
+
+using TMPro;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+// One card in the unit card bar. Shows a Player Army's name, portrait
+// and HP, highlights it while selected, grays out when it is defeated,
+// and selects the Army when clicked.
+[RequireComponent(typeof(RectTransform))]
+public class UnitCardUI : MonoBehaviour, IPointerClickHandler
+{
+    [Header("References")]
+    [SerializeField] private Image background;
+    [SerializeField] private Image portrait;
+    [SerializeField] private TMP_Text nameText;
+    [SerializeField] private TMP_Text hpText;
+    [SerializeField] private Image hpFill;
+
+    [Tooltip("Placeholder for later phases. Hidden in Phase 1.")]
+    [SerializeField] private GameObject skillPanel;
+
+    [Header("Card Colors")]
+    [SerializeField] private Color normalColor = new Color(0.8f, 0.8f, 0.8f, 1f);
+    [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.2f, 1f);
+    [SerializeField] private Color defeatedColor = new Color(0.3f, 0.3f, 0.3f, 1f);
+
+    [Header("HP Colors")]
+    [SerializeField] private Color hpHighColor = new Color(0.2f, 0.85f, 0.2f, 1f);
+    [SerializeField] private Color hpLowColor = new Color(0.9f, 0.2f, 0.15f, 1f);
+
+    [Header("Defeated")]
+    [SerializeField, Range(0f, 1f)] private float defeatedAlpha = 0.55f;
+    [SerializeField] private string defeatedLabel = "Defeated";
+
+    private ArmyController army;
+    private ArmySelectionManager selection;
+    private CanvasGroup canvasGroup;
+    private Color portraitBaseColor = Color.white;
+    private int maxHP;
+    private bool isDefeated;
+
+    public ArmyController Army => army;
+    public bool IsDefeated => isDefeated;
+
+    private void Awake()
+    {
+        if (!TryGetComponent(out canvasGroup))
+            canvasGroup = gameObject.AddComponent<CanvasGroup>();
+
+        if (portrait != null)
+            portraitBaseColor = portrait.color;
+
+        // Skills are out of scope for Phase 1: keep the slots as a hidden placeholder.
+        if (skillPanel != null)
+            skillPanel.SetActive(false);
+    }
+
+    private void OnDestroy()
+    {
+        Unbind();
+    }
+
+    // Connect this card to an Army. hotkey > 0 is shown before the name.
+    public void Bind(
+        ArmyController target,
+        ArmySelectionManager selectionManager,
+        int hotkey)
+    {
+        Unbind();
+
+        if (target == null)
+            return;
+
+        army = target;
+        selection = selectionManager;
+        maxHP = army.MaxHP;
+        isDefeated = army.IsDead;
+
+        if (nameText != null)
+        {
+            nameText.text = hotkey > 0
+                ? $"{hotkey}. {army.Data.ArmyName}"
+                : army.Data.ArmyName;
+        }
+
+        if (portrait != null && army.Data.Portrait != null)
+            portrait.sprite = army.Data.Portrait;
+
+        army.HealthChanged += OnHealthChanged;
+        army.Defeated += OnDefeated;
+
+        if (selection != null)
+            selection.SelectionChanged += OnSelectionChanged;
+
+        RefreshHealth(army.CurrentHP);
+        RefreshState();
+    }
+
+    // Select this card's Army. Returns false if it can't be selected.
+    public bool TrySelect()
+    {
+        if (isDefeated || army == null || selection == null)
+            return false;
+
+        selection.SelectArmy(army);
+        return true;
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        if (eventData.button == PointerEventData.InputButton.Left)
+            TrySelect();
+    }
+
+    private void Unbind()
+    {
+        // ReferenceEquals: the Army may already be destroyed by Unity,
+        // but its C# events can and should still be unsubscribed.
+        if (!ReferenceEquals(army, null))
+        {
+            army.HealthChanged -= OnHealthChanged;
+            army.Defeated -= OnDefeated;
+        }
+
+        if (!ReferenceEquals(selection, null))
+            selection.SelectionChanged -= OnSelectionChanged;
+    }
+
+    private void OnHealthChanged(ArmyController changedArmy)
+    {
+        RefreshHealth(changedArmy.CurrentHP);
+    }
+
+    private void OnDefeated(ArmyController defeatedArmy)
+    {
+        isDefeated = true;
+
+        defeatedArmy.HealthChanged -= OnHealthChanged;
+        defeatedArmy.Defeated -= OnDefeated;
+
+        RefreshHealth(0);
+        RefreshState();
+    }
+
+    private void OnSelectionChanged(ArmyController selectedArmy)
+    {
+        RefreshState();
+    }
+
+    private void RefreshHealth(int currentHP)
+    {
+        float percent = maxHP > 0
+            ? Mathf.Clamp01((float)currentHP / maxHP)
+            : 0f;
+
+        if (hpFill != null)
+        {
+            hpFill.fillAmount = percent;
+            hpFill.color = Color.Lerp(hpLowColor, hpHighColor, percent);
+        }
+
+        if (hpText != null)
+        {
+            hpText.text = isDefeated
+                ? defeatedLabel
+                : $"{currentHP}/{maxHP}";
+        }
+    }
+
+    private void RefreshState()
+    {
+        bool isSelected =
+            !isDefeated &&
+            army != null &&
+            selection != null &&
+            selection.SelectedArmy == army;
+
+        if (background != null)
+        {
+            background.color = isDefeated
+                ? defeatedColor
+                : isSelected ? selectedColor : normalColor;
+        }
+
+        if (portrait != null)
+        {
+            portrait.color = isDefeated
+                ? new Color(
+                    portraitBaseColor.r * 0.4f,
+                    portraitBaseColor.g * 0.4f,
+                    portraitBaseColor.b * 0.4f,
+                    portraitBaseColor.a)
+                : portraitBaseColor;
+        }
+
+        if (canvasGroup != null)
+            canvasGroup.alpha = isDefeated ? defeatedAlpha : 1f;
+    }
+}
