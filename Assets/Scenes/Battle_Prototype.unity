@@ -4274,15 +4274,13 @@ MonoBehaviour:
   playerSpawns:
   - data: {fileID: 11400000, guid: 615f66a1fd3117d43bccc5d9f555b141, type: 2}
     cell: {x: 2, y: 2, z: 0}
-  - data: {fileID: 11400000, guid: 615f66a1fd3117d43bccc5d9f555b141, type: 2}
-    cell: {x: 2, y: 5, z: 0}
   - data: {fileID: 11400000, guid: d6aab31106d9467e86015b59e9c928ca, type: 2}
     cell: {x: 1, y: 3, z: 0}
+  - data: {fileID: 11400000, guid: 9aa49abe01894436a13c83ba98382758, type: 2}
+    cell: {x: 2, y: 5, z: 0}
   enemySpawns:
   - data: {fileID: 11400000, guid: de43ade1ab1d07741b0a7a1f291caaf0, type: 2}
     cell: {x: 15, y: 9, z: 0}
-  - data: {fileID: 11400000, guid: de43ade1ab1d07741b0a7a1f291caaf0, type: 2}
-    cell: {x: 15, y: 12, z: 0}
   - data: {fileID: 11400000, guid: 9e3c61ec2e7a48b28f824f94ffd9ae18, type: 2}
     cell: {x: 16, y: 10, z: 0}
 --- !u!4 &1119100227
