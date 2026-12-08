@@ -1,59 +1,51 @@
 
+using System;
 using UnityEngine;
 
 public class ArmySpawner : MonoBehaviour
 {
+    // One Army to place on the map: which unit (data) and where (cell).
+    [Serializable]
+    public struct SpawnEntry
+    {
+        public ArmyData data;
+        public Vector3Int cell;
+    }
+
     [Header("References")]
     [SerializeField] private GridManager gridManager;
     [SerializeField] private ArmyController armyPrefab;
-
-    [Header("Army Data")]
-    [SerializeField] private ArmyData playerArmyData;
-    [SerializeField] private ArmyData enemyArmyData;
 
     [Header("Army Parents")]
     [SerializeField] private Transform playerArmyParent;
     [SerializeField] private Transform enemyArmyParent;
 
-    [Header("Spawn Positions")]
-    [SerializeField] private Vector3Int[] playerSpawnCells =
-    {
-        new Vector3Int(2, 2, 0),
-        new Vector3Int(2, 5, 0)
-    };
-
-    [SerializeField] private Vector3Int[] enemySpawnCells =
-    {
-        new Vector3Int(15, 9, 0),
-        new Vector3Int(15, 12, 0)
-    };
+    [Header("Spawns")]
+    [SerializeField] private SpawnEntry[] playerSpawns;
+    [SerializeField] private SpawnEntry[] enemySpawns;
 
     private void Start()
     {
         SpawnArmies(
-            playerArmyData,
             ArmyFaction.Player,
-            playerSpawnCells,
+            playerSpawns,
             playerArmyParent
         );
 
         SpawnArmies(
-            enemyArmyData,
             ArmyFaction.Enemy,
-            enemySpawnCells,
+            enemySpawns,
             enemyArmyParent
         );
     }
 
     private void SpawnArmies(
-        ArmyData data,
         ArmyFaction faction,
-        Vector3Int[] spawnCells,
+        SpawnEntry[] spawns,
         Transform parent)
     {
         if (gridManager == null ||
             armyPrefab == null ||
-            data == null ||
             parent == null)
         {
             Debug.LogError(
@@ -62,12 +54,23 @@ public class ArmySpawner : MonoBehaviour
             return;
         }
 
-        foreach (Vector3Int cell in spawnCells)
+        if (spawns == null)
+            return;
+
+        foreach (SpawnEntry spawn in spawns)
         {
-            if (!gridManager.IsWalkable(cell))
+            if (spawn.data == null)
             {
                 Debug.LogWarning(
-                    $"{faction} cannot spawn at {cell}: Cell is not walkable."
+                    $"{faction} spawn at {spawn.cell} has no Army Data."
+                );
+                continue;
+            }
+
+            if (!gridManager.IsWalkable(spawn.cell))
+            {
+                Debug.LogWarning(
+                    $"{faction} cannot spawn at {spawn.cell}: Cell is not walkable."
                 );
                 continue;
             }
@@ -78,14 +81,14 @@ public class ArmySpawner : MonoBehaviour
             );
 
             army.Initialize(
-                data,
+                spawn.data,
                 faction,
-                cell,
+                spawn.cell,
                 gridManager
             );
 
             Debug.Log(
-                $"Spawned {army.name} at cell {cell}"
+                $"Spawned {army.name} at cell {spawn.cell}"
             );
         }
     }

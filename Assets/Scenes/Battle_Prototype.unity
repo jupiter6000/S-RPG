@@ -4269,16 +4269,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArmySpawner
   gridManager: {fileID: 1138003424}
   armyPrefab: {fileID: 8479095961020082882, guid: 44e8b3c8801a0104a9f537bfc702d187, type: 3}
-  playerArmyData: {fileID: 11400000, guid: 615f66a1fd3117d43bccc5d9f555b141, type: 2}
-  enemyArmyData: {fileID: 11400000, guid: de43ade1ab1d07741b0a7a1f291caaf0, type: 2}
   playerArmyParent: {fileID: 132170587}
   enemyArmyParent: {fileID: 1047591819}
-  playerSpawnCells:
-  - {x: 2, y: 2, z: 0}
-  - {x: 2, y: 5, z: 0}
-  enemySpawnCells:
-  - {x: 15, y: 9, z: 0}
-  - {x: 15, y: 12, z: 0}
+  playerSpawns:
+  - data: {fileID: 11400000, guid: 615f66a1fd3117d43bccc5d9f555b141, type: 2}
+    cell: {x: 2, y: 2, z: 0}
+  - data: {fileID: 11400000, guid: 615f66a1fd3117d43bccc5d9f555b141, type: 2}
+    cell: {x: 2, y: 5, z: 0}
+  - data: {fileID: 11400000, guid: d6aab31106d9467e86015b59e9c928ca, type: 2}
+    cell: {x: 1, y: 3, z: 0}
+  enemySpawns:
+  - data: {fileID: 11400000, guid: de43ade1ab1d07741b0a7a1f291caaf0, type: 2}
+    cell: {x: 15, y: 9, z: 0}
+  - data: {fileID: 11400000, guid: de43ade1ab1d07741b0a7a1f291caaf0, type: 2}
+    cell: {x: 15, y: 12, z: 0}
+  - data: {fileID: 11400000, guid: 9e3c61ec2e7a48b28f824f94ffd9ae18, type: 2}
+    cell: {x: 16, y: 10, z: 0}
 --- !u!4 &1119100227
 Transform:
   m_ObjectHideFlags: 0
