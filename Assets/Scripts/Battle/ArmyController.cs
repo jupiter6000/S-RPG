@@ -60,6 +60,30 @@ public class ArmyController : MonoBehaviour
     public ArmyController CurrentTarget { get; private set; }
     public bool IsDead => isDead;
 
+    // Facing: one of 8 grid directions (cell space, e.g. (1,0) = East).
+    // Turns toward each step it moves and toward each target it attacks.
+    // Being attacked does NOT turn a unit, so flanks and rear stay exposed.
+    public GridDirection FacingDirection { get; private set; } = GridDirection.East;
+    public Vector2Int Facing => GridDirections.ToOffset(FacingDirection);
+
+    // Facing direction in world space (for visuals). Zero before Initialize.
+    public Vector3 FacingWorldDirection
+    {
+        get
+        {
+            if (gridManager == null)
+                return Vector3.zero;
+
+            Vector2Int offset = Facing;
+            Vector3 from = gridManager.CellToWorld(CurrentCell);
+            Vector3 to = gridManager.CellToWorld(
+                CurrentCell + new Vector3Int(offset.x, offset.y, 0)
+            );
+
+            return (to - from).normalized;
+        }
+    }
+
     // Raised when any Army finishes Initialize (e.g. after spawning).
     public static event Action<ArmyController> AnyArmyInitialized;
 
@@ -68,6 +92,18 @@ public class ArmyController : MonoBehaviour
 
     // Raised once, right before this Army is taken off the field.
     public event Action<ArmyController> Defeated;
+
+    // Raised on the attacker after each attack is resolved.
+    public event Action<AttackResult> AttackResolved;
+
+    // Raised on the target after it is hit (before HP/defeat events).
+    public event Action<AttackResult> AttackReceived;
+
+    // Raised after the Army fully enters a new cell: (army, fromCell, toCell).
+    public event Action<ArmyController, Vector3Int, Vector3Int> Moved;
+
+    // Raised when the facing direction changes.
+    public event Action<ArmyController> FacingChanged;
 
     // Clear static events even when domain reload is disabled.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -106,7 +142,8 @@ public class ArmyController : MonoBehaviour
         UnitDefinition data,
         ArmyFaction faction,
         Vector3Int cell,
-        GridManager manager)
+        GridManager manager,
+        GridDirection facing = GridDirection.East)
     {
         if (data == null || manager == null)
         {
@@ -131,6 +168,7 @@ public class ArmyController : MonoBehaviour
 
         CurrentCell = cell;
         destinationCell = cell;
+        FacingDirection = facing;
 
         if (!CellReservationManager.Instance.RegisterArmy(this, CurrentCell))
         {
@@ -341,6 +379,8 @@ public class ArmyController : MonoBehaviour
             // step takes 1 / Movement seconds (diagonal steps too). It is read
             // every frame, so slows (e.g. Engaged) apply mid-step.
             // Time.deltaTime is 0 while paused.
+            FaceTowards(nextCell);
+
             Vector3 stepStart = transform.position;
             Vector3 targetPosition = gridManager.CellToWorld(nextCell);
             float stepProgress = 0f;
@@ -364,9 +404,12 @@ public class ArmyController : MonoBehaviour
                 break;
             }
 
+            Vector3Int previousCell = CurrentCell;
             CurrentCell = nextCell;
             transform.position = targetPosition;
             index++;
+
+            Moved?.Invoke(this, previousCell, nextCell);
         }
 
         reservations.ReleaseFutureReservations(this);
@@ -376,6 +419,31 @@ public class ArmyController : MonoBehaviour
         stopRequested = false;
         hasPendingDestination = false;
         movementCoroutine = null;
+    }
+
+    // ==========================================
+    // FACING
+    // ==========================================
+
+    public void SetFacing(GridDirection direction)
+    {
+        if (FacingDirection == direction)
+            return;
+
+        FacingDirection = direction;
+        FacingChanged?.Invoke(this);
+    }
+
+    // Turn toward a cell (nearest of the 8 directions).
+    public void FaceTowards(Vector3Int cell)
+    {
+        Vector2 toCell = new Vector2(
+            cell.x - CurrentCell.x,
+            cell.y - CurrentCell.y
+        );
+
+        if (GridDirections.TryFromVector(toCell, out GridDirection direction))
+            SetFacing(direction);
     }
 
     // ==========================================
@@ -599,17 +667,43 @@ public class ArmyController : MonoBehaviour
         if (target == null || target.isDead)
             return;
 
+        // Attackers turn to face their target.
+        FaceTowards(target.CurrentCell);
+
+        // Which side of the target is hit depends on the TARGET's facing.
+        AttackDirection direction = CombatFormulas.GetAttackDirection(
+            target.Facing,
+            target.CurrentCell,
+            CurrentCell
+        );
+
+        float facingMultiplier =
+            target.Stats.Get(CombatFormulas.FacingStat(direction));
+
         int damage = CombatFormulas.Damage(
             CombatFormulas.GetAttack(this),
-            target.Stats.Get(StatType.Defense)
+            target.Stats.Get(StatType.Defense),
+            facingMultiplier
+        );
+
+        AttackResult result = new AttackResult(
+            this,
+            target,
+            damage,
+            direction,
+            facingMultiplier,
+            GridDistance(CurrentCell, target.CurrentCell) <= 1
         );
 
         Debug.Log(
             $"{gameObject.name} attacks {target.gameObject.name} " +
-            $"for {damage} damage."
+            $"from the {direction} (x{facingMultiplier:0.##}) for {damage} damage."
         );
 
+        target.AttackReceived?.Invoke(result);
         target.TakeDamage(damage);
+
+        AttackResolved?.Invoke(result);
     }
 
     // ==========================================

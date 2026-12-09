@@ -280,6 +280,7 @@ GameObject:
   - component: {fileID: 4987130124189664870}
   - component: {fileID: 8479095961020082882}
   - component: {fileID: 2802909677530672124}
+  - component: {fileID: 5263814907761234517}
   m_Layer: 0
   m_Name: Army
   m_TagString: Untagged
@@ -413,3 +414,20 @@ CircleCollider2D:
   m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_Radius: 0.5
+--- !u!114 &5263814907761234517
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9100779700008577983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 84e162e62d834846859b1840ec48e9dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UnitFacingIndicator
+  arrowSprite: {fileID: 21300000, guid: 2c650bba1a034362b970adee25734dda, type: 3}
+  distance: 0.45
+  size: 0.45
+  color: {r: 1, g: 1, b: 1, a: 0.9}
+  sortingOffset: 1

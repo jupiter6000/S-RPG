@@ -1,4 +1,5 @@
 
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -14,6 +15,24 @@ public enum UnitClass
     Guard,
     Archer,
     Cavalry
+}
+
+// Damage taken multiplier by attack side: 1 = 100%.
+// Example Guard {0.75, 1, 1.25}: takes 75% damage from the front,
+// 100% from the flank and 125% from the rear.
+[Serializable]
+public struct FacingModifier
+{
+    [Min(0f)] public float front;
+    [Min(0f)] public float flank;
+    [Min(0f)] public float rear;
+
+    public FacingModifier(float front, float flank, float rear)
+    {
+        this.front = front;
+        this.flank = flank;
+        this.rear = rear;
+    }
 }
 
 // Initial data for one unit type (Guard, Archer, Cavalry).
@@ -57,6 +76,9 @@ public class UnitDefinition : ScriptableObject
     [Tooltip("Attack reach in tiles. 1 = adjacent (melee).")]
     [SerializeField, Min(1)] private int baseRange = 1;
 
+    [Tooltip("Damage taken multiplier by attack side {front, flank, rear}. 1 = 100%.")]
+    [SerializeField] private FacingModifier facingModifier = new(1f, 1f, 1f);
+
     [Header("Skills")]
     [Tooltip("Passive skills this unit has. Phase 1: one per class.")]
     [SerializeField] private List<PassiveSkillDefinition> skills = new();
@@ -72,6 +94,7 @@ public class UnitDefinition : ScriptableObject
     public float BaseMovement => baseMovement;
     public int BaseMorale => baseMorale;
     public int BaseRange => baseRange;
+    public FacingModifier FacingModifier => facingModifier;
 
     public IReadOnlyList<PassiveSkillDefinition> Skills => skills;
 
@@ -86,6 +109,9 @@ public class UnitDefinition : ScriptableObject
             StatType.Movement => baseMovement,
             StatType.Morale => baseMorale,
             StatType.Range => baseRange,
+            StatType.FrontDamageTaken => facingModifier.front,
+            StatType.FlankDamageTaken => facingModifier.flank,
+            StatType.RearDamageTaken => facingModifier.rear,
             _ => 0f
         };
     }
