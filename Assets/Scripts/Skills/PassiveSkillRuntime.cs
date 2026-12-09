@@ -1,0 +1,41 @@
+
+// Runtime part of a passive skill for one unit in battle.
+//
+// The definition (ScriptableObject) holds the numbers; this object holds
+// the temporary state (timers, stacks, buildup) and reacts to the owner's
+// gameplay events. It never touches UI or animation.
+public abstract class PassiveSkillRuntime
+{
+    protected ArmyController Owner { get; private set; }
+
+    public void Attach(ArmyController owner)
+    {
+        Owner = owner;
+        Owner.AttackResolved += OnAttackResolved;
+        Owner.Moved += OnMoved;
+        OnAttached();
+    }
+
+    public void Detach()
+    {
+        if (Owner == null)
+            return;
+
+        Owner.AttackResolved -= OnAttackResolved;
+        Owner.Moved -= OnMoved;
+        OnDetached();
+        Owner = null;
+    }
+
+    // Called every frame with Time.deltaTime (0 while paused).
+    public virtual void Tick(float deltaTime) { }
+
+    protected virtual void OnAttached() { }
+    protected virtual void OnDetached() { }
+
+    // The owner finished an attack.
+    protected virtual void OnAttackResolved(AttackResult result) { }
+
+    // The owner fully entered a new cell.
+    protected virtual void OnMoved(ArmyController army, UnityEngine.Vector3Int from, UnityEngine.Vector3Int to) { }
+}
