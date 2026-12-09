@@ -53,6 +53,12 @@ public class ArmyController : MonoBehaviour
     // Runtime stats: definition base values + level/skill/buff modifiers.
     public UnitStats Stats { get; private set; }
 
+    // Timed buffs/debuffs on this unit (e.g. Engaged).
+    public TimedEffects Effects { get; private set; }
+
+    // Runtime state of this unit's passive skills.
+    private readonly List<PassiveSkillRuntime> skillRuntimes = new();
+
     public int MaxHP => Stats != null ? Stats.GetInt(StatType.MaxHP) : 0;
     public int AttackRange => Mathf.Max(1, Stats.GetInt(StatType.Range));
     public float AttackInterval => CombatFormulas.AttackInterval(Stats.Get(StatType.Speed));
@@ -125,6 +131,17 @@ public class ArmyController : MonoBehaviour
 
     private void Update()
     {
+        // Time.deltaTime is 0 while paused, so timers freeze during pause.
+        float deltaTime = Time.deltaTime;
+
+        if (!isDead && Effects != null)
+        {
+            Effects.Tick(deltaTime);
+
+            foreach (PassiveSkillRuntime skill in skillRuntimes)
+                skill.Tick(deltaTime);
+        }
+
         // Enemy armies automatically acquire a nearby Player army.
         // Time.deltaTime is 0 while paused, so this also waits during pause.
         if (Faction == ArmyFaction.Enemy &&
@@ -167,6 +184,8 @@ public class ArmyController : MonoBehaviour
 
         definition = data;
         Stats = new UnitStats(definition);
+        Effects = new TimedEffects(Stats);
+        Effects.EffectExpired += OnEffectExpired;
         Faction = faction;
         gridManager = manager;
 
@@ -197,6 +216,8 @@ public class ArmyController : MonoBehaviour
             : factionColor;
 
         gameObject.name = $"{faction}_{definition.UnitName}";
+
+        CreateSkillRuntimes();
         targetSearchTimer = Mathf.Max(0.1f, targetSearchInterval);
 
         AnyArmyInitialized?.Invoke(this);
@@ -423,6 +444,49 @@ public class ArmyController : MonoBehaviour
         stopRequested = false;
         hasPendingDestination = false;
         movementCoroutine = null;
+    }
+
+    // ==========================================
+    // SKILLS
+    // ==========================================
+
+    private void CreateSkillRuntimes()
+    {
+        RemoveSkillRuntimes();
+
+        foreach (PassiveSkillDefinition skill in definition.Skills)
+        {
+            if (skill == null)
+                continue;
+
+            PassiveSkillRuntime runtime = skill.CreateRuntime();
+
+            if (runtime == null)
+                continue;
+
+            runtime.Attach(this);
+            skillRuntimes.Add(runtime);
+        }
+    }
+
+    private void RemoveSkillRuntimes()
+    {
+        foreach (PassiveSkillRuntime runtime in skillRuntimes)
+            runtime.Detach();
+
+        skillRuntimes.Clear();
+    }
+
+    private void OnEffectExpired(object key)
+    {
+        string effectName = key is PassiveSkillDefinition skill
+            ? skill.SkillName.ToUpperInvariant()
+            : key.ToString();
+
+        Debug.Log(
+            $"[{effectName}] expired on {gameObject.name}. " +
+            $"Movement: {Stats.Get(StatType.Movement):0.##}"
+        );
     }
 
     // ==========================================
@@ -770,6 +834,7 @@ public class ArmyController : MonoBehaviour
 
         ClearAttackTarget();
         HaltImmediately();
+        RemoveSkillRuntimes();
 
         if (CellReservationManager.Instance != null)
         {
