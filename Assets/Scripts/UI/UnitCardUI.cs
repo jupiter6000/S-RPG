@@ -80,12 +80,12 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         if (nameText != null)
         {
             nameText.text = hotkey > 0
-                ? $"{hotkey}. {army.Data.ArmyName}"
-                : army.Data.ArmyName;
+                ? $"{hotkey}. {army.Definition.UnitName}"
+                : army.Definition.UnitName;
         }
 
-        if (portrait != null && army.Data.Portrait != null)
-            portrait.sprite = army.Data.Portrait;
+        if (portrait != null && army.Definition.Portrait != null)
+            portrait.sprite = army.Definition.Portrait;
 
         army.HealthChanged += OnHealthChanged;
         army.Defeated += OnDefeated;
