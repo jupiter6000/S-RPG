@@ -90,7 +90,7 @@ public class ArmySpawner : MonoBehaviour
             );
 
             Debug.Log(
-                $"Spawned {army.name} at cell {spawn.cell}"
+                $"Spawned {army.name} at cell {spawn.cell}, facing {army.FacingDirection}"
             );
         }
     }

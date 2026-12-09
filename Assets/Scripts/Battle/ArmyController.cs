@@ -18,6 +18,10 @@ public class ArmyController : MonoBehaviour
     [Tooltip("Seconds of being blocked with no detour before the Army gives up and stops.")]
     [SerializeField] private float blockedGiveUpTime = 2f;
 
+    [Header("Debug")]
+    [Tooltip("Log every facing change of this unit to the console.")]
+    [SerializeField] private bool logFacingChanges = true;
+
     [Header("Enemy AI")]
     [SerializeField] private bool autoAcquireTarget = true;
     [SerializeField] private float targetSearchInterval = 1f;
@@ -430,7 +434,12 @@ public class ArmyController : MonoBehaviour
         if (FacingDirection == direction)
             return;
 
+        GridDirection previous = FacingDirection;
         FacingDirection = direction;
+
+        if (logFacingChanges)
+            Debug.Log($"{gameObject.name} turns {previous} -> {direction}");
+
         FacingChanged?.Invoke(this);
     }
 
@@ -695,13 +704,23 @@ public class ArmyController : MonoBehaviour
             GridDistance(CurrentCell, target.CurrentCell) <= 1
         );
 
-        Debug.Log(
-            $"{gameObject.name} attacks {target.gameObject.name} " +
-            $"from the {direction} (x{facingMultiplier:0.##}) for {damage} damage."
+        int baseDamage = CombatFormulas.Damage(
+            CombatFormulas.GetAttack(this),
+            target.Stats.Get(StatType.Defense),
+            1f
         );
 
+        // Damage record: side, attacker, target, damage and HP left.
+        Debug.Log(
+            $"[{direction.ToString().ToUpperInvariant()}] " +
+            $"{gameObject.name} hits {target.gameObject.name} " +
+            $"for {damage} damage (base {baseDamage} x{facingMultiplier:0.##}). " +
+            $"{target.gameObject.name} HP: {Mathf.Max(0, target.CurrentHP - damage)}/{target.MaxHP}"
+        );
+
+        // Logged first, so a "defeated" line comes after the hit that caused it.
         target.AttackReceived?.Invoke(result);
-        target.TakeDamage(damage);
+        target.ApplyDamage(damage, logDamage: false);
 
         AttackResolved?.Invoke(result);
     }
@@ -712,6 +731,13 @@ public class ArmyController : MonoBehaviour
 
     public void TakeDamage(int damage)
     {
+        ApplyDamage(damage, logDamage: true);
+    }
+
+    // Attacks log their own damage record (with the attack side),
+    // so they apply damage without a second log line.
+    private void ApplyDamage(int damage, bool logDamage)
+    {
         if (isDead)
             return;
 
@@ -719,10 +745,13 @@ public class ArmyController : MonoBehaviour
 
         CurrentHP = Mathf.Max(0, CurrentHP - damage);
 
-        Debug.Log(
-            $"{gameObject.name} takes {damage} damage. " +
-            $"HP: {CurrentHP}/{MaxHP}"
-        );
+        if (logDamage)
+        {
+            Debug.Log(
+                $"{gameObject.name} takes {damage} damage. " +
+                $"HP: {CurrentHP}/{MaxHP}"
+            );
+        }
 
         HealthChanged?.Invoke(this);
 
