@@ -10,16 +10,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e4370e3e080052e4997baf885bff6d6f, type: 3}
-  m_Name: EnemyGuard
-  m_EditorClassIdentifier: Assembly-CSharp::ArmyData
-  armyName: Guard
-  unitClass: 0
-  unitSprite: {fileID: 0}
+  m_Name: Archer
+  m_EditorClassIdentifier: Assembly-CSharp::UnitDefinition
+  unitName: Archer
+  unitClass: 1
+  unitSprite: {fileID: 21300000, guid: 2c650bba1a034362b970adee25734dda, type: 3}
   portrait: {fileID: 0}
-  maxHP: 120
-  attack: 18
-  defense: 12
-  moveSpeed: 2.5
-  movementRange: 1
-  attackRange: 1
-  attackInterval: 1.5
+  baseHP: 200
+  baseDefense: 10
+  baseSpeed: 100
+  baseMovement: 1
+  baseMorale: 100
+  baseRange: 3
+  skills:
+  - {fileID: 11400000, guid: b96e8806859c43849c6c0da271db04f7, type: 2}

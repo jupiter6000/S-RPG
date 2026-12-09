@@ -7,8 +7,9 @@ using UnityEngine;
 [RequireComponent(typeof(SpriteRenderer))]
 public class ArmyController : MonoBehaviour
 {
-    [Header("Army Data")]
-    [SerializeField] private ArmyData armyData;
+    [Header("Unit Data")]
+    [Tooltip("Set by ArmySpawner. Base stats only; runtime values live in Stats.")]
+    [SerializeField] private UnitDefinition definition;
 
     [Header("Movement")]
     [Tooltip("Seconds to wait for a blocked cell to clear before looking for a detour.")]
@@ -45,9 +46,14 @@ public class ArmyController : MonoBehaviour
     public ArmyFaction Faction { get; private set; }
     public Vector3Int CurrentCell { get; private set; }
     public int CurrentHP { get; private set; }
-    public int MaxHP => armyData.MaxHP;
+    // Runtime stats: definition base values + level/skill/buff modifiers.
+    public UnitStats Stats { get; private set; }
 
-    public ArmyData Data => armyData;
+    public int MaxHP => Stats != null ? Stats.GetInt(StatType.MaxHP) : 0;
+    public int AttackRange => Mathf.Max(1, Stats.GetInt(StatType.Range));
+    public float AttackInterval => CombatFormulas.AttackInterval(Stats.Get(StatType.Speed));
+
+    public UnitDefinition Definition => definition;
     public bool IsSelected => isSelected;
     public bool IsMoving => movementCoroutine != null;
     public Vector3Int Destination => destinationCell;
@@ -97,7 +103,7 @@ public class ArmyController : MonoBehaviour
     }
 
     public void Initialize(
-        ArmyData data,
+        UnitDefinition data,
         ArmyFaction faction,
         Vector3Int cell,
         GridManager manager)
@@ -118,7 +124,8 @@ public class ArmyController : MonoBehaviour
             return;
         }
 
-        armyData = data;
+        definition = data;
+        Stats = new UnitStats(definition);
         Faction = faction;
         gridManager = manager;
 
@@ -131,11 +138,11 @@ public class ArmyController : MonoBehaviour
             return;
         }
 
-        CurrentHP = armyData.MaxHP;
+        CurrentHP = MaxHP;
 
         // Each unit class can have its own map sprite (e.g. Archer = triangle).
-        if (armyData.UnitSprite != null)
-            spriteRenderer.sprite = armyData.UnitSprite;
+        if (definition.UnitSprite != null)
+            spriteRenderer.sprite = definition.UnitSprite;
 
         transform.position = gridManager.CellToWorld(cell);
 
@@ -147,7 +154,7 @@ public class ArmyController : MonoBehaviour
             ? Color.yellow
             : factionColor;
 
-        gameObject.name = $"{faction}_{armyData.ArmyName}";
+        gameObject.name = $"{faction}_{definition.UnitName}";
         targetSearchTimer = Mathf.Max(0.1f, targetSearchInterval);
 
         AnyArmyInitialized?.Invoke(this);
@@ -330,15 +337,22 @@ public class ArmyController : MonoBehaviour
             blockedTimer = 0f;
             totalBlockedTimer = 0f;
 
-            // Walk into the reserved cell. Time.deltaTime is 0 while paused.
+            // Walk into the reserved cell. Movement = tiles per second, so one
+            // step takes 1 / Movement seconds (diagonal steps too). It is read
+            // every frame, so slows (e.g. Engaged) apply mid-step.
+            // Time.deltaTime is 0 while paused.
+            Vector3 stepStart = transform.position;
             Vector3 targetPosition = gridManager.CellToWorld(nextCell);
+            float stepProgress = 0f;
 
-            while (Vector3.Distance(transform.position, targetPosition) > 0.01f)
+            while (stepProgress < 1f)
             {
-                transform.position = Vector3.MoveTowards(
-                    transform.position,
+                stepProgress += Stats.Get(StatType.Movement) * Time.deltaTime;
+
+                transform.position = Vector3.Lerp(
+                    stepStart,
                     targetPosition,
-                    armyData.MoveSpeed * Time.deltaTime
+                    Mathf.Min(1f, stepProgress)
                 );
 
                 yield return null;
@@ -467,7 +481,7 @@ public class ArmyController : MonoBehaviour
                 AttackTarget(CurrentTarget);
 
                 yield return new WaitForSeconds(
-                    Mathf.Max(0.1f, armyData.AttackInterval)
+                    AttackInterval
                 );
 
                 continue;
@@ -511,7 +525,7 @@ public class ArmyController : MonoBehaviour
             target.CurrentCell
         );
 
-        return distance <= armyData.AttackRange;
+        return distance <= AttackRange;
     }
 
     private int GridDistance(Vector3Int a, Vector3Int b)
@@ -530,7 +544,7 @@ public class ArmyController : MonoBehaviour
 
         List<Vector3Int> bestPath = null;
 
-        int range = Mathf.Max(1, armyData.AttackRange);
+        int range = AttackRange;
 
         // Search all cells around the target that are
         // within this Army's attack range.
@@ -585,9 +599,9 @@ public class ArmyController : MonoBehaviour
         if (target == null || target.isDead)
             return;
 
-        int damage = Mathf.Max(
-            1,
-            armyData.Attack - target.armyData.Defense
+        int damage = CombatFormulas.Damage(
+            CombatFormulas.GetAttack(this),
+            target.Stats.Get(StatType.Defense)
         );
 
         Debug.Log(
@@ -613,7 +627,7 @@ public class ArmyController : MonoBehaviour
 
         Debug.Log(
             $"{gameObject.name} takes {damage} damage. " +
-            $"HP: {CurrentHP}/{armyData.MaxHP}"
+            $"HP: {CurrentHP}/{MaxHP}"
         );
 
         HealthChanged?.Invoke(this);

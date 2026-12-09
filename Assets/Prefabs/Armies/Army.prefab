@@ -374,7 +374,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f7cc0a24061cdff46a9e5c6c731304a4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArmyController
-  armyData: {fileID: 0}
+  definition: {fileID: 0}
   autoAcquireTarget: 1
   targetSearchInterval: 1
 --- !u!58 &2802909677530672124

@@ -8,7 +8,7 @@ public class ArmySpawner : MonoBehaviour
     [Serializable]
     public struct SpawnEntry
     {
-        public ArmyData data;
+        public UnitDefinition data;
         public Vector3Int cell;
     }
 
@@ -62,7 +62,7 @@ public class ArmySpawner : MonoBehaviour
             if (spawn.data == null)
             {
                 Debug.LogWarning(
-                    $"{faction} spawn at {spawn.cell} has no Army Data."
+                    $"{faction} spawn at {spawn.cell} has no Unit Definition."
                 );
                 continue;
             }
