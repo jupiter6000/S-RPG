@@ -10,6 +10,7 @@ public class ArmySpawner : MonoBehaviour
     {
         public UnitDefinition data;
         public Vector3Int cell;
+        public GridDirection facing;
     }
 
     [Header("References")]
@@ -84,11 +85,12 @@ public class ArmySpawner : MonoBehaviour
                 spawn.data,
                 faction,
                 spawn.cell,
-                gridManager
+                gridManager,
+                spawn.facing
             );
 
             Debug.Log(
-                $"Spawned {army.name} at cell {spawn.cell}"
+                $"Spawned {army.name} at cell {spawn.cell}, facing {army.FacingDirection}"
             );
         }
     }

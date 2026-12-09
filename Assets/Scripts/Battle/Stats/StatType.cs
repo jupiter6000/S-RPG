@@ -7,5 +7,10 @@ public enum StatType
     Speed,
     Movement,
     Morale,
-    Range
+    Range,
+
+    // Facing modifiers: damage taken multiplier by attack side (1 = 100%).
+    FrontDamageTaken,
+    FlankDamageTaken,
+    RearDamageTaken
 }

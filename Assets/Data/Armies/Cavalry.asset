@@ -22,5 +22,9 @@ MonoBehaviour:
   baseMovement: 2
   baseMorale: 100
   baseRange: 1
+  facingModifier:
+    front: 0.8
+    flank: 1
+    rear: 1.5
   skills:
   - {fileID: 11400000, guid: 706c9d53995e42b6b0af47f24654a188, type: 2}
