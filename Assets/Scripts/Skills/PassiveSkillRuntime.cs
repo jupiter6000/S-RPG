@@ -30,6 +30,13 @@ public abstract class PassiveSkillRuntime
     // Called every frame with Time.deltaTime (0 while paused).
     public virtual void Tick(float deltaTime) { }
 
+    // Offensive damage multiplier for the owner's next attack on this target
+    // (17.6 step 7, e.g. Focus Fire). 1 = no change.
+    public virtual float GetOutgoingDamageMultiplier(ArmyController target)
+    {
+        return 1f;
+    }
+
     protected virtual void OnAttached() { }
     protected virtual void OnDetached() { }
 

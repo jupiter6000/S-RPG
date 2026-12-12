@@ -12,16 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4370e3e080052e4997baf885bff6d6f, type: 3}
   m_Name: Archer
   m_EditorClassIdentifier: Assembly-CSharp::UnitDefinition
+  unitId: 2
   unitName: Archer
   unitClass: 1
   unitSprite: {fileID: 21300000, guid: 2c650bba1a034362b970adee25734dda, type: 3}
   portrait: {fileID: 0}
-  baseHP: 200
-  baseDefense: 10
+  baseHP: 160
+  baseAttack: 25
+  baseDefense: 0
   baseSpeed: 100
   baseMovement: 1
   baseMorale: 100
   baseRange: 3
+  searchRange: 5
+  classMoraleLossMultiplier: 1.25
   facingModifier:
     front: 1
     flank: 1.25

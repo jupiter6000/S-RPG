@@ -61,11 +61,10 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         Unbind();
     }
 
-    // Connect this card to an Army. hotkey > 0 is shown before the name.
+    // Connect this card to an Army.
     public void Bind(
         ArmyController target,
-        ArmySelectionManager selectionManager,
-        int hotkey)
+        ArmySelectionManager selectionManager)
     {
         Unbind();
 
@@ -79,9 +78,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
         if (nameText != null)
         {
-            nameText.text = hotkey > 0
-                ? $"{hotkey}. {army.Definition.UnitName}"
-                : army.Definition.UnitName;
+            nameText.text = army.Definition.UnitName;
         }
 
         if (portrait != null && army.Definition.Portrait != null)

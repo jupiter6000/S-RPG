@@ -97,11 +97,7 @@ public class UnitCardBar : MonoBehaviour
         card.transform.localScale = Vector3.one * cardScale;
         card.name = $"UnitCard_{cards.Count + 1}";
 
-        int hotkey = numberKeysSelectCards && cards.Count < 9
-            ? cards.Count + 1
-            : 0;
-
-        card.Bind(army, selectionManager, hotkey);
+        card.Bind(army, selectionManager);
         cards.Add(card);
 
         RefreshBarVisibility();

@@ -11,23 +11,20 @@ public class ArmyController : MonoBehaviour
     [Tooltip("Set by ArmySpawner. Base stats only; runtime values live in Stats.")]
     [SerializeField] private UnitDefinition definition;
 
-    [Header("Movement")]
-    [Tooltip("Seconds to wait for a blocked cell to clear before looking for a detour.")]
-    [SerializeField] private float blockedWaitTime = 0.5f;
-
-    [Tooltip("Seconds of being blocked with no detour before the Army gives up and stops.")]
-    [SerializeField] private float blockedGiveUpTime = 2f;
-
     [Header("Debug")]
     [Tooltip("Log every facing change of this unit to the console.")]
     [SerializeField] private bool logFacingChanges = true;
 
     [Header("Enemy AI")]
     [SerializeField] private bool autoAcquireTarget = true;
-    [SerializeField] private float targetSearchInterval = 1f;
 
     private SpriteRenderer spriteRenderer;
     private GridManager gridManager;
+    private BattleBalanceConfig config;
+
+    // 7.2: one attack timer per unit. Counts down in game time, even while
+    // moving. 0 = ready. Never reset by changing target or command.
+    private float attackCooldown;
 
     private Coroutine movementCoroutine;
     private Coroutine combatCoroutine;
@@ -48,6 +45,10 @@ public class ArmyController : MonoBehaviour
     private float targetSearchTimer;
 
     public ArmyFaction Faction { get; private set; }
+
+    // Battle-unique ID (spawn order). Final tie-breaker in target selection.
+    public int BattleUnitId { get; private set; }
+    public BattleBalanceConfig Config => config;
     public Vector3Int CurrentCell { get; private set; }
     public int CurrentHP { get; private set; }
     // Runtime stats: definition base values + level/skill/buff modifiers.
@@ -61,7 +62,9 @@ public class ArmyController : MonoBehaviour
 
     public int MaxHP => Stats != null ? Stats.GetInt(StatType.MaxHP) : 0;
     public int AttackRange => Mathf.Max(1, Stats.GetInt(StatType.Range));
-    public float AttackInterval => CombatFormulas.AttackInterval(Stats.Get(StatType.Speed));
+    public int SearchRange => Mathf.Max(0, Stats.GetInt(StatType.SearchRange));
+    public float AttackInterval => CombatFormulas.AttackInterval(Stats.Get(StatType.Speed), config);
+    public bool IsAttackReady => attackCooldown <= 0f;
 
     public UnitDefinition Definition => definition;
     public bool IsSelected => isSelected;
@@ -136,6 +139,9 @@ public class ArmyController : MonoBehaviour
 
         if (!isDead && Effects != null)
         {
+            if (attackCooldown > 0f)
+                attackCooldown = Mathf.Max(0f, attackCooldown - deltaTime);
+
             Effects.Tick(deltaTime);
 
             foreach (PassiveSkillRuntime skill in skillRuntimes)
@@ -154,7 +160,7 @@ public class ArmyController : MonoBehaviour
             if (targetSearchTimer <= 0f)
             {
                 SearchForTarget();
-                targetSearchTimer = Mathf.Max(0.1f, targetSearchInterval);
+                targetSearchTimer = config.TargetSearchInterval;
             }
         }
     }
@@ -164,12 +170,14 @@ public class ArmyController : MonoBehaviour
         ArmyFaction faction,
         Vector3Int cell,
         GridManager manager,
-        GridDirection facing = GridDirection.East)
+        BattleBalanceConfig balanceConfig,
+        GridDirection facing,
+        int battleUnitId)
     {
-        if (data == null || manager == null)
+        if (data == null || manager == null || balanceConfig == null)
         {
             Debug.LogError(
-                "Army initialization failed: Missing data or GridManager."
+                "Army initialization failed: Missing data, GridManager or BattleBalanceConfig."
             );
             return;
         }
@@ -188,6 +196,9 @@ public class ArmyController : MonoBehaviour
         Effects.EffectExpired += OnEffectExpired;
         Faction = faction;
         gridManager = manager;
+        config = balanceConfig;
+        BattleUnitId = battleUnitId;
+        attackCooldown = 0f; // 7.2: the first attack is immediate.
 
         CurrentCell = cell;
         destinationCell = cell;
@@ -218,7 +229,7 @@ public class ArmyController : MonoBehaviour
         gameObject.name = $"{faction}_{definition.UnitName}";
 
         CreateSkillRuntimes();
-        targetSearchTimer = Mathf.Max(0.1f, targetSearchInterval);
+        targetSearchTimer = config.TargetSearchInterval;
 
         AnyArmyInitialized?.Invoke(this);
     }
@@ -373,13 +384,13 @@ public class ArmyController : MonoBehaviour
                 blockedTimer += Time.deltaTime;
                 totalBlockedTimer += Time.deltaTime;
 
-                if (totalBlockedTimer >= blockedGiveUpTime)
+                if (totalBlockedTimer >= config.BlockedGiveUpTime)
                 {
                     Debug.Log($"{name}: Route to {destinationCell} stayed blocked. Stopping.");
                     break;
                 }
 
-                if (blockedTimer >= blockedWaitTime)
+                if (blockedTimer >= config.BlockedWaitTime)
                 {
                     blockedTimer = 0f;
 
@@ -573,7 +584,7 @@ public class ArmyController : MonoBehaviour
             if (army.Faction == Faction)
                 continue;
 
-            int distance = GridDistance(
+            int distance = CombatFormulas.GridDistance(
                 CurrentCell,
                 army.CurrentCell
             );
@@ -619,12 +630,15 @@ public class ArmyController : MonoBehaviour
                     continue;
                 }
 
-                AttackTarget(CurrentTarget);
+                // 7.2: attack as soon as stopped, in range and ready.
+                // Waiting here never resets the timer.
+                if (IsAttackReady)
+                {
+                    AttackTarget(CurrentTarget);
+                    attackCooldown = AttackInterval;
+                }
 
-                yield return new WaitForSeconds(
-                    AttackInterval
-                );
-
+                yield return null;
                 continue;
             }
 
@@ -650,8 +664,8 @@ public class ArmyController : MonoBehaviour
             }
             else
             {
-                // No route right now. Retry later.
-                yield return new WaitForSeconds(0.5f);
+                // No route right now. Retry after one search interval.
+                yield return new WaitForSeconds(config.TargetSearchInterval);
             }
         }
 
@@ -661,20 +675,7 @@ public class ArmyController : MonoBehaviour
 
     private bool IsTargetInAttackRange(ArmyController target)
     {
-        int distance = GridDistance(
-            CurrentCell,
-            target.CurrentCell
-        );
-
-        return distance <= AttackRange;
-    }
-
-    private int GridDistance(Vector3Int a, Vector3Int b)
-    {
-        return Mathf.Max(
-            Mathf.Abs(a.x - b.x),
-            Mathf.Abs(a.y - b.y)
-        );
+        return CombatFormulas.GridDistance(CurrentCell, target.CurrentCell) <= AttackRange;
     }
 
     private List<Vector3Int> FindPathToAttackPosition(
@@ -702,7 +703,7 @@ public class ArmyController : MonoBehaviour
                 if (blockedCells.Contains(candidate))
                     continue;
 
-                if (GridDistance(candidate, target.CurrentCell) > range)
+                if (CombatFormulas.GridDistance(candidate, target.CurrentCell) > range)
                     continue;
 
                 List<Vector3Int> path =
@@ -735,29 +736,59 @@ public class ArmyController : MonoBehaviour
         return CellReservationManager.Instance.GetBlockedCells(this);
     }
 
+    // Resolves one attack, following the sequence in 17.6.
     private void AttackTarget(ArmyController target)
     {
-        if (target == null || target.isDead)
+        // 1) Validate attacker and target. Units with no Healthy can't attack (5.1).
+        if (target == null || target.isDead || CurrentHP <= 0)
             return;
 
-        // Attackers turn to face their target.
+        // 8.3: a unit faces its target before attacking.
         FaceTowards(target.CurrentCell);
 
-        // Which side of the target is hit depends on the TARGET's facing.
+        // 2) Attack direction, from the TARGET's facing.
         AttackDirection direction = CombatFormulas.GetAttackDirection(
             target.Facing,
             target.CurrentCell,
-            CurrentCell
+            CurrentCell,
+            config
         );
 
+        // 3) HP scaling. Before M4, Healthy = CurrentHP.
+        float effectiveAttack = CombatFormulas.EffectiveAttack(
+            Stats.Get(StatType.Attack),
+            CurrentHP,
+            MaxHP,
+            config.HpScalingExponent
+        );
+
+        // 4) + 7) Offensive modifiers, including passive skills (e.g. Focus Fire).
+        float attackModifier = GetOutgoingDamageMultiplier(target);
+
+        // 5) Effective defense. No Armor Penetration in Phase 1.
+        float effectiveDefense = CombatFormulas.EffectiveDefense(
+            target.Stats.Get(StatType.Defense),
+            0f
+        );
+
+        // 6) Facing modifier of the defender.
         float facingMultiplier =
             target.Stats.Get(CombatFormulas.FacingStat(direction));
 
-        int damage = CombatFormulas.Damage(
-            CombatFormulas.GetAttack(this),
-            target.Stats.Get(StatType.Defense),
-            facingMultiplier
+        // 8) Final damage, rounded half-up, minimum from config.
+        int damage = CombatFormulas.RoundDamage(
+            CombatFormulas.RawDamage(
+                effectiveAttack,
+                attackModifier,
+                facingMultiplier,
+                effectiveDefense,
+                config.DefenseScale
+            ),
+            config.MinimumDamage
         );
+
+        // Damage applied cannot exceed the target's current Healthy (5.4).
+        damage = Mathf.Min(damage, target.CurrentHP);
 
         AttackResult result = new AttackResult(
             this,
@@ -765,28 +796,35 @@ public class ArmyController : MonoBehaviour
             damage,
             direction,
             facingMultiplier,
-            GridDistance(CurrentCell, target.CurrentCell) <= 1
-        );
-
-        int baseDamage = CombatFormulas.Damage(
-            CombatFormulas.GetAttack(this),
-            target.Stats.Get(StatType.Defense),
-            1f
+            CombatFormulas.GridDistance(CurrentCell, target.CurrentCell) <= 1
         );
 
         // Damage record: side, attacker, target, damage and HP left.
         Debug.Log(
             $"[{direction.ToString().ToUpperInvariant()}] " +
             $"{gameObject.name} hits {target.gameObject.name} " +
-            $"for {damage} damage (base {baseDamage} x{facingMultiplier:0.##}). " +
-            $"{target.gameObject.name} HP: {Mathf.Max(0, target.CurrentHP - damage)}/{target.MaxHP}"
+            $"for {damage} damage (ATK {effectiveAttack:0.#} x{attackModifier:0.##} " +
+            $"x{facingMultiplier:0.##} vs DEF {effectiveDefense:0.#}). " +
+            $"{target.gameObject.name} HP: {target.CurrentHP - damage}/{target.MaxHP}"
         );
 
-        // Logged first, so a "defeated" line comes after the hit that caused it.
+        // 9) Update HP. Logged first, so "defeated" comes after the hit.
         target.AttackReceived?.Invoke(result);
         target.ApplyDamage(damage, logDamage: false);
 
+        // 12) Publish the result.
         AttackResolved?.Invoke(result);
+    }
+
+    // Product of all offensive multipliers from passive skills (1 = none).
+    private float GetOutgoingDamageMultiplier(ArmyController target)
+    {
+        float multiplier = 1f;
+
+        foreach (PassiveSkillRuntime skill in skillRuntimes)
+            multiplier *= skill.GetOutgoingDamageMultiplier(target);
+
+        return multiplier;
     }
 
     // ==========================================

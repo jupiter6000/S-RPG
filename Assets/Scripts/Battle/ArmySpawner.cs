@@ -10,12 +10,12 @@ public class ArmySpawner : MonoBehaviour
     {
         public UnitDefinition data;
         public Vector3Int cell;
-        public GridDirection facing;
     }
 
     [Header("References")]
     [SerializeField] private GridManager gridManager;
     [SerializeField] private ArmyController armyPrefab;
+    [SerializeField] private BattleBalanceConfig balanceConfig;
 
     [Header("Army Parents")]
     [SerializeField] private Transform playerArmyParent;
@@ -24,6 +24,10 @@ public class ArmySpawner : MonoBehaviour
     [Header("Spawns")]
     [SerializeField] private SpawnEntry[] playerSpawns;
     [SerializeField] private SpawnEntry[] enemySpawns;
+
+    // Battle-unique IDs in spawn order (player first), used as the
+    // final target-selection tie-breaker.
+    private int nextBattleUnitId = 1;
 
     private void Start()
     {
@@ -47,6 +51,7 @@ public class ArmySpawner : MonoBehaviour
     {
         if (gridManager == null ||
             armyPrefab == null ||
+            balanceConfig == null ||
             parent == null)
         {
             Debug.LogError(
@@ -86,12 +91,30 @@ public class ArmySpawner : MonoBehaviour
                 faction,
                 spawn.cell,
                 gridManager,
-                spawn.facing
+                balanceConfig,
+                FacingTowardMapCenter(spawn.cell),
+                nextBattleUnitId++
             );
 
             Debug.Log(
                 $"Spawned {army.name} at cell {spawn.cell}, facing {army.FacingDirection}"
             );
         }
+    }
+
+    // 8.3: at battle start every unit faces the map's center tile,
+    // rounded to the nearest of the 8 directions.
+    private GridDirection FacingTowardMapCenter(Vector3Int cell)
+    {
+        Vector2 center = new Vector2(
+            gridManager.Origin.x + (gridManager.Width - 1) * 0.5f,
+            gridManager.Origin.y + (gridManager.Height - 1) * 0.5f
+        );
+
+        Vector2 toCenter = center - new Vector2(cell.x, cell.y);
+
+        return GridDirections.TryFromVector(toCenter, out GridDirection direction)
+            ? direction
+            : GridDirection.East;
     }
 }
