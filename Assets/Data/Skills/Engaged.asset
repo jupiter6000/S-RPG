@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Engaged
   m_EditorClassIdentifier: Assembly-CSharp::EngagedDefinition
   skillName: Engaged
-  description: Each successful melee hit slows the target's movement by 20% for 10 seconds. Does not stack; a new hit refreshes the duration.
-  movementPenaltyPercent: 20
-  duration: 10
+  description: Each successful melee hit slows the target's movement by 30% for 10.1 seconds. Does not stack; a new hit refreshes the duration.
+  movementPenaltyPercent: 30
+  duration: 10.1
   meleeOnly: 1

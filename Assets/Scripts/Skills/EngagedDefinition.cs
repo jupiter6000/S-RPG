@@ -10,10 +10,10 @@ using UnityEngine;
 public class EngagedDefinition : PassiveSkillDefinition
 {
     [Tooltip("Target movement reduction, in percent.")]
-    [SerializeField, Range(0f, 100f)] private float movementPenaltyPercent = 20f;
+    [SerializeField, Range(0f, 100f)] private float movementPenaltyPercent = 30f;
 
     [Tooltip("Seconds the slow lasts. Each new hit resets it to this value.")]
-    [SerializeField, Min(0f)] private float duration = 10f;
+    [SerializeField, Min(0f)] private float duration = 10.1f;
 
     [Tooltip("Only melee hits (adjacent) apply Engaged.")]
     [SerializeField] private bool meleeOnly = true;
