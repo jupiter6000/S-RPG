@@ -9,6 +9,10 @@ public class ArmySelectionManager : MonoBehaviour
     [SerializeField] private Camera mainCamera;
     [SerializeField] private GridManager gridManager;
 
+    [Header("Keys")]
+    [Tooltip("Hold position for the selected unit (3.2). Press again to stop holding.")]
+    [SerializeField] private KeyCode holdKey = KeyCode.H;
+
     private ArmyController selectedArmy;
 
     public ArmyController SelectedArmy => selectedArmy;
@@ -43,6 +47,12 @@ public class ArmySelectionManager : MonoBehaviour
         if (Input.GetMouseButtonDown(1))
         {
             HandleRightClick();
+        }
+
+        // H: hold position / stop holding.
+        if (Input.GetKeyDown(holdKey) && selectedArmy != null && selectedArmy.Commands != null)
+        {
+            selectedArmy.Commands.ToggleHold();
         }
     }
 
@@ -208,10 +218,12 @@ public class ArmySelectionManager : MonoBehaviour
         if (selectedArmy == null || enemy == null)
             return;
 
-        selectedArmy.SetAttackTarget(enemy);
+        // Attack command: chase the target anywhere (3.2).
+        if (selectedArmy.Commands == null || !selectedArmy.Commands.CommandAttack(enemy))
+            return;
 
         Debug.Log(
-            $"{selectedArmy.name} selected target: {enemy.name}"
+            $"Attack command: {selectedArmy.name} -> {enemy.name}"
         );
     }
 
@@ -226,12 +238,9 @@ public class ArmySelectionManager : MonoBehaviour
             return;
         }
 
-        // A movement command replaces the previous target.
-        selectedArmy.ClearAttackTarget();
-
-        // The Army plans its own route around occupied and reserved
-        // cells. If it is mid-step, it turns after reaching the next cell.
-        if (!selectedArmy.MoveTo(targetCell))
+        // Move command: ignores enemies, then Idle (3.2). The unit plans its
+        // own route around occupied tiles; mid-step, it turns at the next tile.
+        if (selectedArmy.Commands == null || !selectedArmy.Commands.CommandMove(targetCell))
         {
             Debug.Log(
                 $"No valid path: {selectedArmy.CurrentCell} -> {targetCell}"

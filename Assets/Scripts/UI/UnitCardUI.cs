@@ -33,6 +33,13 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     [SerializeField, Range(0f, 1f)] private float defeatedAlpha = 0.55f;
     [SerializeField] private string defeatedLabel = "Defeated";
 
+    [Header("Hold indicator (3.2)")]
+    [Tooltip("Optional. Created automatically in the card's top-left corner if empty.")]
+    [SerializeField] private TMP_Text holdIndicator;
+    [SerializeField] private string holdLabel = "H";
+    [SerializeField] private float holdFontSize = 48f;
+    [SerializeField] private Vector2 holdOffset = new Vector2(12f, -8f);
+
     private ArmyController army;
     private ArmySelectionManager selection;
     private CanvasGroup canvasGroup;
@@ -87,11 +94,15 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         army.HealthChanged += OnHealthChanged;
         army.Defeated += OnDefeated;
 
+        if (army.Commands != null)
+            army.Commands.StateChanged += OnStateChanged;
+
         if (selection != null)
             selection.SelectionChanged += OnSelectionChanged;
 
         RefreshHealth(army.CurrentHP);
         RefreshState();
+        RefreshHoldIndicator();
     }
 
     // Select this card's Army. Returns false if it can't be selected.
@@ -118,6 +129,9 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         {
             army.HealthChanged -= OnHealthChanged;
             army.Defeated -= OnDefeated;
+
+            if (!ReferenceEquals(army.Commands, null))
+                army.Commands.StateChanged -= OnStateChanged;
         }
 
         if (!ReferenceEquals(selection, null))
@@ -138,11 +152,53 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
         RefreshHealth(0);
         RefreshState();
+        RefreshHoldIndicator();
     }
 
     private void OnSelectionChanged(ArmyController selectedArmy)
     {
         RefreshState();
+    }
+
+    private void OnStateChanged(UnitCommandController unitCommands, UnitState state)
+    {
+        RefreshHoldIndicator();
+    }
+
+    // Small "H" in the card's top-left corner while the unit is Holding.
+    private void RefreshHoldIndicator()
+    {
+        bool holding = !isDefeated && army != null && army.State == UnitState.Holding;
+
+        if (holding && holdIndicator == null)
+            holdIndicator = CreateHoldIndicator();
+
+        if (holdIndicator != null)
+            holdIndicator.gameObject.SetActive(holding);
+    }
+
+    private TMP_Text CreateHoldIndicator()
+    {
+        GameObject labelObject = new GameObject("HoldIndicator", typeof(RectTransform));
+        labelObject.transform.SetParent(transform, false);
+        labelObject.transform.SetAsLastSibling();
+
+        RectTransform rect = (RectTransform)labelObject.transform;
+        rect.anchorMin = new Vector2(0f, 1f);
+        rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = holdOffset;
+        rect.sizeDelta = new Vector2(holdFontSize * 1.5f, holdFontSize * 1.5f);
+
+        TextMeshProUGUI label = labelObject.AddComponent<TextMeshProUGUI>();
+        label.text = holdLabel;
+        label.fontSize = holdFontSize;
+        label.fontStyle = FontStyles.Bold;
+        label.color = Color.white;
+        label.alignment = TextAlignmentOptions.TopLeft;
+        label.raycastTarget = false;
+
+        return label;
     }
 
     private void RefreshHealth(int currentHP)
