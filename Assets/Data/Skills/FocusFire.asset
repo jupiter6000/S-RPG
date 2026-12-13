@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: FocusFire
   m_EditorClassIdentifier: Assembly-CSharp::FocusFireDefinition
   skillName: Focus Fire
-  description: Consecutive hits on the same target deal more damage. Switching target resets the bonus.
+  description: Consecutive hits on the same target deal +2% damage per stack (stacks = hits - 1, max 10). Switching or losing the target, or moving, resets the stacks.
   damageBonusPerStackPercent: 2
   maxStacks: 10

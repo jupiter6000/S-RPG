@@ -55,6 +55,9 @@ public class ArmyController : MonoBehaviour
     public BattleBalanceConfig Config => config;
     public GridManager Grid => gridManager;
     public UnitMover Mover => mover;
+
+    // Runtime state of this unit's passive skills (read-only, for presentation).
+    public IReadOnlyList<PassiveSkillRuntime> Skills => skillRuntimes;
     public UnitCommandController Commands => commands;
 
     public int MaxHP => Stats != null ? Stats.GetInt(StatType.MaxHP) : 0;
