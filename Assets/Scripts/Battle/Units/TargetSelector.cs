@@ -21,7 +21,7 @@ public static class TargetSelector
         return target != null &&
                target != self &&
                target.isActiveAndEnabled &&
-               !target.IsDead &&
+               target.IsOnBattlefield &&
                target.Faction != self.Faction;
     }
 

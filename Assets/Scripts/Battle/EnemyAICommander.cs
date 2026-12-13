@@ -31,7 +31,7 @@ public class EnemyAICommander : MonoBehaviour
 
         foreach (ArmyController unit in FindObjectsByType<ArmyController>(FindObjectsSortMode.None))
         {
-            if (unit.IsDead || unit.Commands == null)
+            if (!unit.IsOnBattlefield || unit.Commands == null)
                 continue;
 
             if (unit.Faction == aiFaction)

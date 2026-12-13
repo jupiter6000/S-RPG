@@ -128,7 +128,8 @@ public class ArmySelectionManager : MonoBehaviour
     // Select a Player Army. Used by map clicks, unit cards and hotkeys.
     public void SelectArmy(ArmyController army)
     {
-        if (army == null || army.IsDead)
+        // Routed units can still be selected, but not commanded (10.2).
+        if (army == null || !army.IsOnBattlefield)
             return;
 
         if (BattleEndController.IsBattleOver)
@@ -145,6 +146,7 @@ public class ArmySelectionManager : MonoBehaviour
         selectedArmy = army;
         selectedArmy.SetSelected(true);
         selectedArmy.Defeated += OnSelectedArmyDefeated;
+        selectedArmy.LeftBattlefield += OnSelectedArmyDefeated;
 
         Debug.Log(
             $"Selected: {selectedArmy.name} | " +
@@ -160,6 +162,7 @@ public class ArmySelectionManager : MonoBehaviour
             return;
 
         selectedArmy.Defeated -= OnSelectedArmyDefeated;
+        selectedArmy.LeftBattlefield -= OnSelectedArmyDefeated;
         selectedArmy.SetSelected(false);
         selectedArmy = null;
 

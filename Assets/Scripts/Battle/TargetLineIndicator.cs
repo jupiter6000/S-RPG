@@ -80,12 +80,12 @@ public class TargetLineIndicator : MonoBehaviour
 
     private void TryShow(ArmyController army)
     {
-        if (army == null || army.IsDead)
+        if (army == null || !army.IsOnBattlefield)
             return;
 
         ArmyController target = army.CurrentTarget;
 
-        if (target == null || target.IsDead)
+        if (target == null || !target.IsOnBattlefield)
             return;
 
         if (!lines.TryGetValue(army, out LineRenderer line))

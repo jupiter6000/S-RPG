@@ -22,7 +22,7 @@ public class ChargeRuntime : PassiveSkillRuntime
         ? Mathf.Clamp01(Buildup / definition.BuildupSeconds)
         : 1f;
 
-    // ChargeShock of the last charged attack (applied to morale from M3).
+    // ChargeShock of the last charged attack.
     public float LastChargeShock { get; private set; }
 
     public override void Tick(float deltaTime)
@@ -49,23 +49,35 @@ public class ChargeRuntime : PassiveSkillRuntime
         }
     }
 
-    protected override void OnAttackResolved(AttackResult result)
+    // The first successful attack after buildup consumes the charge; its
+    // morale loss is ChargeShock by attack direction (10.5, 10.6).
+    public override bool TryConsumeMoraleShock(
+        ArmyController target,
+        AttackDirection direction,
+        out float moraleShock)
     {
-        if (!IsCharged)
-        {
-            // Attacking before fully charged resets the buildup.
-            Buildup = 0f;
-            return;
-        }
+        moraleShock = 0f;
 
-        // The first successful attack after buildup consumes the charge.
-        LastChargeShock = definition.GetChargeShock(result.Direction);
+        if (!IsCharged)
+            return false;
+
+        moraleShock = definition.GetChargeShock(direction);
+        LastChargeShock = moraleShock;
         IsCharged = false;
         Buildup = 0f;
 
         Debug.Log(
-            $"[CHARGE] {Owner.name} charges {result.Target.name} from the {result.Direction}: " +
-            $"ChargeShock {LastChargeShock:0.#} (morale is applied from M3)"
+            $"[CHARGE] {Owner.name} charges {target.name} from the {direction}: " +
+            $"ChargeShock {moraleShock:0.#}"
         );
+
+        return true;
+    }
+
+    protected override void OnAttackResolved(AttackResult result)
+    {
+        // Attacking before fully charged resets the buildup. (A charged hit
+        // was already consumed in TryConsumeMoraleShock.)
+        Buildup = 0f;
     }
 }

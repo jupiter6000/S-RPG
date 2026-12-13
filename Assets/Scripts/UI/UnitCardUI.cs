@@ -33,6 +33,16 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     [SerializeField, Range(0f, 1f)] private float defeatedAlpha = 0.55f;
     [SerializeField] private string defeatedLabel = "Defeated";
 
+    [Header("Morale State Indicator (10.2, 14)")]
+    [Tooltip("Shaken: cracks drawn over the card.")]
+    [SerializeField] private Sprite crackSprite;
+
+    [Tooltip("Routed: white flag in the card's top-right corner.")]
+    [SerializeField] private Sprite whiteFlagSprite;
+
+    [SerializeField] private float whiteFlagSize = 72f;
+    [SerializeField] private Vector2 whiteFlagOffset = new Vector2(-8f, -8f);
+
     [Header("Hold indicator (3.2)")]
     [Tooltip("Optional. Created automatically in the card's top-left corner if empty.")]
     [SerializeField] private TMP_Text holdIndicator;
@@ -46,6 +56,9 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     private Color portraitBaseColor = Color.white;
     private int maxHP;
     private bool isDefeated;
+    private bool hasLeftBattlefield;
+    private Image crackOverlay;
+    private Image whiteFlag;
 
     public ArmyController Army => army;
     public bool IsDefeated => isDefeated;
@@ -93,6 +106,9 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
         army.HealthChanged += OnHealthChanged;
         army.Defeated += OnDefeated;
+        army.MoraleStateChanged += OnMoraleStateChanged;
+        army.LeftBattlefield += OnLeftBattlefield;
+        hasLeftBattlefield = army.HasLeftBattlefield;
 
         if (army.Commands != null)
             army.Commands.StateChanged += OnStateChanged;
@@ -103,12 +119,13 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         RefreshHealth(army.CurrentHP);
         RefreshState();
         RefreshHoldIndicator();
+        RefreshMoraleIndicator();
     }
 
     // Select this card's Army. Returns false if it can't be selected.
     public bool TrySelect()
     {
-        if (isDefeated || army == null || selection == null)
+        if (isDefeated || hasLeftBattlefield || army == null || selection == null)
             return false;
 
         selection.SelectArmy(army);
@@ -129,6 +146,8 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         {
             army.HealthChanged -= OnHealthChanged;
             army.Defeated -= OnDefeated;
+            army.MoraleStateChanged -= OnMoraleStateChanged;
+            army.LeftBattlefield -= OnLeftBattlefield;
 
             if (!ReferenceEquals(army.Commands, null))
                 army.Commands.StateChanged -= OnStateChanged;
@@ -153,6 +172,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         RefreshHealth(0);
         RefreshState();
         RefreshHoldIndicator();
+        RefreshMoraleIndicator();
     }
 
     private void OnSelectionChanged(ArmyController selectedArmy)
@@ -165,10 +185,83 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         RefreshHoldIndicator();
     }
 
+    private void OnMoraleStateChanged(ArmyController changedArmy, MoraleState state)
+    {
+        RefreshMoraleIndicator();
+    }
+
+    // The routed unit escaped: the card keeps its white flag but the unit
+    // can no longer be selected.
+    private void OnLeftBattlefield(ArmyController departedArmy)
+    {
+        hasLeftBattlefield = true;
+        RefreshState();
+        RefreshHoldIndicator();
+        RefreshMoraleIndicator();
+    }
+
+    // Steady: nothing. Shaken: cracks. Routed: white flag (10.2).
+    // Eliminated units show only the grayed-out card.
+    private void RefreshMoraleIndicator()
+    {
+        MoraleState state = army != null ? army.MoraleState : MoraleState.Steady;
+
+        bool showCracks = !isDefeated && state == MoraleState.Shaken;
+        bool showFlag = !isDefeated && state == MoraleState.Routed;
+
+        if (showCracks && crackOverlay == null && crackSprite != null)
+            crackOverlay = CreateCrackOverlay();
+
+        if (showFlag && whiteFlag == null && whiteFlagSprite != null)
+            whiteFlag = CreateWhiteFlag();
+
+        if (crackOverlay != null)
+            crackOverlay.gameObject.SetActive(showCracks);
+
+        if (whiteFlag != null)
+            whiteFlag.gameObject.SetActive(showFlag);
+    }
+
+    private Image CreateCrackOverlay()
+    {
+        Image image = CreateImage("ShakenCracks", crackSprite);
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+        return image;
+    }
+
+    private Image CreateWhiteFlag()
+    {
+        Image image = CreateImage("RoutedWhiteFlag", whiteFlagSprite);
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = new Vector2(1f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(1f, 1f);
+        rect.anchoredPosition = whiteFlagOffset;
+        rect.sizeDelta = new Vector2(whiteFlagSize, whiteFlagSize);
+        return image;
+    }
+
+    private Image CreateImage(string objectName, Sprite sprite)
+    {
+        GameObject imageObject = new GameObject(objectName, typeof(RectTransform));
+        imageObject.transform.SetParent(transform, false);
+        imageObject.transform.SetAsLastSibling();
+
+        Image image = imageObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.preserveAspect = true;
+        image.raycastTarget = false;
+        return image;
+    }
+
     // Small "H" in the card's top-left corner while the unit is Holding.
     private void RefreshHoldIndicator()
     {
-        bool holding = !isDefeated && army != null && army.State == UnitState.Holding;
+        bool holding = !isDefeated && !hasLeftBattlefield && army != null && army.State == UnitState.Holding;
 
         if (holding && holdIndicator == null)
             holdIndicator = CreateHoldIndicator();
