@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Charge
   m_EditorClassIdentifier: Assembly-CSharp::ChargeDefinition
   skillName: Charge
-  description: After moving continuously for 5 seconds, the Cavalry is fully charged. The next successful attack causes ChargeShock morale loss (5 front, 7 flank, 10 rear) and uses up the charge. Stopping or attacking before full charge resets the buildup.
+  description: Builds up automatically over 5 seconds, moving or standing still. Attacking resets the buildup to 0. When fully charged, the next successful attack causes ChargeShock morale loss (5 front, 7 flank, 10 rear) and uses up the charge.
   buildupSeconds: 5
   chargeShockFront: 5
   chargeShockFlank: 7
