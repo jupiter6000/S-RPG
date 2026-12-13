@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Engaged
   m_EditorClassIdentifier: Assembly-CSharp::EngagedDefinition
   skillName: Engaged
-  description: Successful melee attacks slow the target's movement. Does not stack. Ends shortly after the Guard stops hitting.
+  description: Each successful melee hit slows the target's movement by 30% for 10.1 seconds. Does not stack; a new hit refreshes the duration.
   movementPenaltyPercent: 30
-  durationAfterLastHit: 2
+  duration: 10.1
+  meleeOnly: 1

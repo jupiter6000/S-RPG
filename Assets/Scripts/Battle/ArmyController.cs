@@ -1,9 +1,14 @@
 
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
+// Core of one unit in battle: data, runtime stats, timed effects, facing,
+// HP, attack resolution, passive skills and events.
+//
+// Movement lives in UnitMover, states/commands/auto engagement in
+// UnitCommandController, target choice in TargetSelector (Project Context 21:
+// no large monolithic unit class). Both components are added automatically.
 [RequireComponent(typeof(SpriteRenderer))]
 public class ArmyController : MonoBehaviour
 {
@@ -11,58 +16,58 @@ public class ArmyController : MonoBehaviour
     [Tooltip("Set by ArmySpawner. Base stats only; runtime values live in Stats.")]
     [SerializeField] private UnitDefinition definition;
 
-    [Header("Movement")]
-    [Tooltip("Seconds to wait for a blocked cell to clear before looking for a detour.")]
-    [SerializeField] private float blockedWaitTime = 0.5f;
-
-    [Tooltip("Seconds of being blocked with no detour before the Army gives up and stops.")]
-    [SerializeField] private float blockedGiveUpTime = 2f;
-
     [Header("Debug")]
     [Tooltip("Log every facing change of this unit to the console.")]
     [SerializeField] private bool logFacingChanges = true;
 
-    [Header("Enemy AI")]
-    [SerializeField] private bool autoAcquireTarget = true;
-    [SerializeField] private float targetSearchInterval = 1f;
-
     private SpriteRenderer spriteRenderer;
     private GridManager gridManager;
+    private BattleBalanceConfig config;
+    private UnitMover mover;
+    private UnitCommandController commands;
 
-    private Coroutine movementCoroutine;
-    private Coroutine combatCoroutine;
-
-    // Movement orders are applied between steps, so an Army never
-    // snaps back to the previous cell when it is given a new order.
-    private Vector3Int destinationCell;
-    private Vector3Int pendingDestination;
-    private bool hasPendingDestination;
-    private bool stopRequested;
-
-    // The target's cell when the current approach route was planned.
-    private Vector3Int chaseTargetCell;
+    // 7.2: one attack timer per unit. Counts down in game time, even while
+    // moving. 0 = ready. Never reset by changing target, state or command.
+    private float attackCooldown;
 
     private Color factionColor;
     private bool isSelected;
     private bool isDead;
-    private float targetSearchTimer;
+
+    // Runtime state of this unit's passive skills.
+    private readonly List<PassiveSkillRuntime> skillRuntimes = new();
 
     public ArmyFaction Faction { get; private set; }
+
+    // Battle-unique ID (spawn order). Final tie-breaker in target selection.
+    public int BattleUnitId { get; private set; }
+
     public Vector3Int CurrentCell { get; private set; }
     public int CurrentHP { get; private set; }
+
     // Runtime stats: definition base values + level/skill/buff modifiers.
     public UnitStats Stats { get; private set; }
 
-    public int MaxHP => Stats != null ? Stats.GetInt(StatType.MaxHP) : 0;
-    public int AttackRange => Mathf.Max(1, Stats.GetInt(StatType.Range));
-    public float AttackInterval => CombatFormulas.AttackInterval(Stats.Get(StatType.Speed));
+    // Timed buffs/debuffs on this unit (e.g. Engaged).
+    public TimedEffects Effects { get; private set; }
 
     public UnitDefinition Definition => definition;
+    public BattleBalanceConfig Config => config;
+    public GridManager Grid => gridManager;
+    public UnitMover Mover => mover;
+    public UnitCommandController Commands => commands;
+
+    public int MaxHP => Stats != null ? Stats.GetInt(StatType.MaxHP) : 0;
+    public int AttackRange => Mathf.Max(1, Stats.GetInt(StatType.Range));
+    public int SearchRange => Mathf.Max(0, Stats.GetInt(StatType.SearchRange));
+    public float AttackInterval => CombatFormulas.AttackInterval(Stats.Get(StatType.Speed), config);
+    public bool IsAttackReady => attackCooldown <= 0f;
+
     public bool IsSelected => isSelected;
-    public bool IsMoving => movementCoroutine != null;
-    public Vector3Int Destination => destinationCell;
-    public ArmyController CurrentTarget { get; private set; }
     public bool IsDead => isDead;
+    public bool IsMoving => mover != null && mover.IsMoving;
+    public UnitState State => commands != null ? commands.State : UnitState.Idle;
+    public ArmyController CurrentTarget => commands != null ? commands.CurrentTarget : null;
 
     // Facing: one of 8 grid directions (cell space, e.g. (1,0) = East).
     // Turns toward each step it moves and toward each target it attacks.
@@ -116,30 +121,32 @@ public class ArmyController : MonoBehaviour
         AnyArmyInitialized = null;
     }
 
-    private static bool IsGamePaused => Time.timeScale <= 0f;
-
     private void Awake()
     {
         spriteRenderer = GetComponent<SpriteRenderer>();
+
+        if (!TryGetComponent(out mover))
+            mover = gameObject.AddComponent<UnitMover>();
+
+        if (!TryGetComponent(out commands))
+            commands = gameObject.AddComponent<UnitCommandController>();
     }
 
     private void Update()
     {
-        // Enemy armies automatically acquire a nearby Player army.
-        // Time.deltaTime is 0 while paused, so this also waits during pause.
-        if (Faction == ArmyFaction.Enemy &&
-            autoAcquireTarget &&
-            CurrentTarget == null &&
-            !isDead)
-        {
-            targetSearchTimer -= Time.deltaTime;
+        if (isDead || Effects == null)
+            return;
 
-            if (targetSearchTimer <= 0f)
-            {
-                SearchForTarget();
-                targetSearchTimer = Mathf.Max(0.1f, targetSearchInterval);
-            }
-        }
+        // Time.deltaTime is 0 while paused, so timers freeze during pause.
+        float deltaTime = Time.deltaTime;
+
+        if (attackCooldown > 0f)
+            attackCooldown = Mathf.Max(0f, attackCooldown - deltaTime);
+
+        Effects.Tick(deltaTime);
+
+        foreach (PassiveSkillRuntime skill in skillRuntimes)
+            skill.Tick(deltaTime);
     }
 
     public void Initialize(
@@ -147,12 +154,14 @@ public class ArmyController : MonoBehaviour
         ArmyFaction faction,
         Vector3Int cell,
         GridManager manager,
-        GridDirection facing = GridDirection.East)
+        BattleBalanceConfig balanceConfig,
+        GridDirection facing,
+        int battleUnitId)
     {
-        if (data == null || manager == null)
+        if (data == null || manager == null || balanceConfig == null)
         {
             Debug.LogError(
-                "Army initialization failed: Missing data or GridManager."
+                "Army initialization failed: Missing data, GridManager or BattleBalanceConfig."
             );
             return;
         }
@@ -167,11 +176,15 @@ public class ArmyController : MonoBehaviour
 
         definition = data;
         Stats = new UnitStats(definition);
+        Effects = new TimedEffects(Stats);
+        Effects.EffectExpired += OnEffectExpired;
         Faction = faction;
         gridManager = manager;
+        config = balanceConfig;
+        BattleUnitId = battleUnitId;
+        attackCooldown = 0f; // 7.2: the first attack is immediate.
 
         CurrentCell = cell;
-        destinationCell = cell;
         FacingDirection = facing;
 
         if (!CellReservationManager.Instance.RegisterArmy(this, CurrentCell))
@@ -197,7 +210,8 @@ public class ArmyController : MonoBehaviour
             : factionColor;
 
         gameObject.name = $"{faction}_{definition.UnitName}";
-        targetSearchTimer = Mathf.Max(0.1f, targetSearchInterval);
+
+        CreateSkillRuntimes();
 
         AnyArmyInitialized?.Invoke(this);
     }
@@ -219,210 +233,58 @@ public class ArmyController : MonoBehaviour
     }
 
     // ==========================================
-    // MOVEMENT
+    // POSITION (called by UnitMover)
     // ==========================================
 
-    // Order the Army to walk to a cell.
-    // If it is already walking, it finishes its current step first and
-    // then turns toward the new destination (no snapping back).
-    // Returns false when the order is clearly impossible.
-    public bool MoveTo(Vector3Int targetCell)
+    // The unit has fully entered a new cell.
+    public void EnterCell(Vector3Int cell)
     {
-        if (isDead || gridManager == null)
-            return false;
+        Vector3Int previous = CurrentCell;
+        CurrentCell = cell;
+        Moved?.Invoke(this, previous, cell);
+    }
 
-        if (!gridManager.IsWalkable(targetCell))
-            return false;
+    // ==========================================
+    // SKILLS
+    // ==========================================
 
-        if (IsMoving)
+    private void CreateSkillRuntimes()
+    {
+        RemoveSkillRuntimes();
+
+        foreach (PassiveSkillDefinition skill in definition.Skills)
         {
-            pendingDestination = targetCell;
-            hasPendingDestination = true;
-            stopRequested = false;
-            return true;
-        }
-
-        if (targetCell == CurrentCell)
-            return true;
-
-        List<Vector3Int> path = FindPathTo(targetCell);
-
-        if (path == null)
-            return false;
-
-        StartPath(path);
-        return true;
-    }
-
-    // Stop at the next cell. Never leaves the Army between two cells.
-    public void RequestStop()
-    {
-        hasPendingDestination = false;
-
-        if (IsMoving)
-            stopRequested = true;
-    }
-
-    // Used only when the Army is removed from the battle.
-    private void HaltImmediately()
-    {
-        if (movementCoroutine != null)
-        {
-            StopCoroutine(movementCoroutine);
-            movementCoroutine = null;
-        }
-
-        stopRequested = false;
-        hasPendingDestination = false;
-
-        if (CellReservationManager.Instance != null)
-            CellReservationManager.Instance.ReleaseFutureReservations(this);
-    }
-
-    private void StartPath(List<Vector3Int> path)
-    {
-        destinationCell = path[path.Count - 1];
-        stopRequested = false;
-        hasPendingDestination = false;
-        movementCoroutine = StartCoroutine(MoveRoutine(path));
-    }
-
-    private List<Vector3Int> FindPathTo(Vector3Int targetCell)
-    {
-        List<Vector3Int> path = GridPathfinder.FindPath(
-            gridManager,
-            CurrentCell,
-            targetCell,
-            GetBlockedCells()
-        );
-
-        return path != null && path.Count >= 2 ? path : null;
-    }
-
-    private IEnumerator MoveRoutine(List<Vector3Int> path)
-    {
-        CellReservationManager reservations = CellReservationManager.Instance;
-
-        if (reservations == null)
-        {
-            Debug.LogError($"{name}: Cannot move, CellReservationManager is missing.");
-            movementCoroutine = null;
-            yield break;
-        }
-
-        int index = 1;
-        float blockedTimer = 0f;
-        float totalBlockedTimer = 0f;
-
-        while (!isDead)
-        {
-            // Orders given during the previous step are applied here,
-            // when the Army is standing exactly on a cell.
-            if (stopRequested)
-                break;
-
-            if (hasPendingDestination)
-            {
-                hasPendingDestination = false;
-
-                if (pendingDestination == CurrentCell)
-                    break;
-
-                List<Vector3Int> newPath = FindPathTo(pendingDestination);
-
-                if (newPath == null)
-                {
-                    Debug.Log($"{name}: No valid path to {pendingDestination}.");
-                    break;
-                }
-
-                path = newPath;
-                index = 1;
-                destinationCell = path[path.Count - 1];
-            }
-
-            if (index >= path.Count)
-                break;
-
-            Vector3Int nextCell = path[index];
-
-            // Rolling reservation: claim only the next cell.
-            if (!reservations.TryReserveCell(this, nextCell))
-            {
-                blockedTimer += Time.deltaTime;
-                totalBlockedTimer += Time.deltaTime;
-
-                if (totalBlockedTimer >= blockedGiveUpTime)
-                {
-                    Debug.Log($"{name}: Route to {destinationCell} stayed blocked. Stopping.");
-                    break;
-                }
-
-                if (blockedTimer >= blockedWaitTime)
-                {
-                    blockedTimer = 0f;
-
-                    // Try a detour around whoever is in the way.
-                    List<Vector3Int> detour = FindPathTo(destinationCell);
-
-                    if (detour != null)
-                    {
-                        path = detour;
-                        index = 1;
-                    }
-                }
-
-                yield return null;
+            if (skill == null)
                 continue;
-            }
 
-            blockedTimer = 0f;
-            totalBlockedTimer = 0f;
+            PassiveSkillRuntime runtime = skill.CreateRuntime();
 
-            // Walk into the reserved cell. Movement = tiles per second, so one
-            // step takes 1 / Movement seconds (diagonal steps too). It is read
-            // every frame, so slows (e.g. Engaged) apply mid-step.
-            // Time.deltaTime is 0 while paused.
-            FaceTowards(nextCell);
+            if (runtime == null)
+                continue;
 
-            Vector3 stepStart = transform.position;
-            Vector3 targetPosition = gridManager.CellToWorld(nextCell);
-            float stepProgress = 0f;
-
-            while (stepProgress < 1f)
-            {
-                stepProgress += Stats.Get(StatType.Movement) * Time.deltaTime;
-
-                transform.position = Vector3.Lerp(
-                    stepStart,
-                    targetPosition,
-                    Mathf.Min(1f, stepProgress)
-                );
-
-                yield return null;
-            }
-
-            if (!reservations.EnterCell(this, CurrentCell, nextCell))
-            {
-                Debug.LogError($"{name}: Failed to enter reserved cell {nextCell}. Movement stopped.");
-                break;
-            }
-
-            Vector3Int previousCell = CurrentCell;
-            CurrentCell = nextCell;
-            transform.position = targetPosition;
-            index++;
-
-            Moved?.Invoke(this, previousCell, nextCell);
+            runtime.Attach(this);
+            skillRuntimes.Add(runtime);
         }
+    }
 
-        reservations.ReleaseFutureReservations(this);
-        transform.position = gridManager.CellToWorld(CurrentCell);
+    private void RemoveSkillRuntimes()
+    {
+        foreach (PassiveSkillRuntime runtime in skillRuntimes)
+            runtime.Detach();
 
-        destinationCell = CurrentCell;
-        stopRequested = false;
-        hasPendingDestination = false;
-        movementCoroutine = null;
+        skillRuntimes.Clear();
+    }
+
+    private void OnEffectExpired(object key)
+    {
+        string effectName = key is PassiveSkillDefinition skill
+            ? skill.SkillName.ToUpperInvariant()
+            : key.ToString();
+
+        Debug.Log(
+            $"[{effectName}] expired on {gameObject.name}. " +
+            $"Movement: {Stats.Get(StatType.Movement):0.##}"
+        );
     }
 
     // ==========================================
@@ -456,244 +318,89 @@ public class ArmyController : MonoBehaviour
     }
 
     // ==========================================
-    // TARGETING
+    // ATTACKING (called by UnitCommandController)
     // ==========================================
 
-    public void SetAttackTarget(ArmyController target)
+    public bool IsInAttackRange(ArmyController target)
     {
-        if (isDead || target == null || target == this)
-            return;
-
-        if (target.Faction == Faction || target.isDead)
-            return;
-
-        ClearAttackTarget();
-        RequestStop();
-
-        CurrentTarget = target;
-        chaseTargetCell = target.CurrentCell;
-
-        Debug.Log(
-            $"{gameObject.name} target set to {target.gameObject.name}"
-        );
-
-        combatCoroutine = StartCoroutine(CombatRoutine());
+        return target != null &&
+               CombatFormulas.GridDistance(CurrentCell, target.CurrentCell) <= AttackRange;
     }
 
-    public void ClearAttackTarget()
+    // "Actively attacking" a target (10.4, 11.3).
+    public bool IsActivelyAttacking(ArmyController target)
     {
-        if (combatCoroutine != null)
-        {
-            StopCoroutine(combatCoroutine);
-            combatCoroutine = null;
-        }
-
-        CurrentTarget = null;
+        return commands != null && commands.IsActivelyAttacking(target);
     }
 
-    private void SearchForTarget()
+    // 7.2: attack if stopped, in range and the attack timer is ready.
+    // Returns true when an attack was made.
+    public bool TryAttack(ArmyController target)
     {
-        ArmyController[] allArmies =
-            FindObjectsByType<ArmyController>(
-                FindObjectsSortMode.None
-            );
+        if (isDead || IsMoving || !IsAttackReady)
+            return false;
 
-        ArmyController nearestTarget = null;
-        int shortestDistance = int.MaxValue;
+        if (!TargetSelector.IsValidTarget(this, target) || !IsInAttackRange(target))
+            return false;
 
-        foreach (ArmyController army in allArmies)
-        {
-            if (army == null || army == this || army.isDead)
-                continue;
-
-            if (army.Faction == Faction)
-                continue;
-
-            int distance = GridDistance(
-                CurrentCell,
-                army.CurrentCell
-            );
-
-            if (distance < shortestDistance)
-            {
-                shortestDistance = distance;
-                nearestTarget = army;
-            }
-        }
-
-        if (nearestTarget != null)
-        {
-            SetAttackTarget(nearestTarget);
-        }
+        AttackTarget(target);
+        attackCooldown = AttackInterval;
+        return true;
     }
 
-    // ==========================================
-    // AUTO COMBAT
-    // ==========================================
-
-    private IEnumerator CombatRoutine()
-    {
-        while (CurrentTarget != null && !isDead)
-        {
-            if (CurrentTarget.isDead)
-                break;
-
-            // Orders can be given while paused, but nothing resolves.
-            if (IsGamePaused)
-            {
-                yield return null;
-                continue;
-            }
-
-            if (IsTargetInAttackRange(CurrentTarget))
-            {
-                // Finish the current step before attacking.
-                if (IsMoving)
-                {
-                    RequestStop();
-                    yield return null;
-                    continue;
-                }
-
-                AttackTarget(CurrentTarget);
-
-                yield return new WaitForSeconds(
-                    AttackInterval
-                );
-
-                continue;
-            }
-
-            if (IsMoving)
-            {
-                // The target moved since this route was planned:
-                // stop at the next cell, then plan a new approach.
-                if (CurrentTarget.CurrentCell != chaseTargetCell)
-                    RequestStop();
-
-                yield return null;
-                continue;
-            }
-
-            List<Vector3Int> approachPath =
-                FindPathToAttackPosition(CurrentTarget);
-
-            if (approachPath != null && approachPath.Count >= 2)
-            {
-                chaseTargetCell = CurrentTarget.CurrentCell;
-                StartPath(approachPath);
-                yield return null;
-            }
-            else
-            {
-                // No route right now. Retry later.
-                yield return new WaitForSeconds(0.5f);
-            }
-        }
-
-        CurrentTarget = null;
-        combatCoroutine = null;
-    }
-
-    private bool IsTargetInAttackRange(ArmyController target)
-    {
-        int distance = GridDistance(
-            CurrentCell,
-            target.CurrentCell
-        );
-
-        return distance <= AttackRange;
-    }
-
-    private int GridDistance(Vector3Int a, Vector3Int b)
-    {
-        return Mathf.Max(
-            Mathf.Abs(a.x - b.x),
-            Mathf.Abs(a.y - b.y)
-        );
-    }
-
-    private List<Vector3Int> FindPathToAttackPosition(
-        ArmyController target)
-    {
-        HashSet<Vector3Int> blockedCells =
-            GetBlockedCells();
-
-        List<Vector3Int> bestPath = null;
-
-        int range = AttackRange;
-
-        // Search all cells around the target that are
-        // within this Army's attack range.
-        for (int x = -range; x <= range; x++)
-        {
-            for (int y = -range; y <= range; y++)
-            {
-                Vector3Int candidate =
-                    target.CurrentCell + new Vector3Int(x, y, 0);
-
-                if (!gridManager.IsWalkable(candidate))
-                    continue;
-
-                if (blockedCells.Contains(candidate))
-                    continue;
-
-                if (GridDistance(candidate, target.CurrentCell) > range)
-                    continue;
-
-                List<Vector3Int> path =
-                    GridPathfinder.FindPath(
-                        gridManager,
-                        CurrentCell,
-                        candidate,
-                        blockedCells
-                    );
-
-                if (path == null)
-                    continue;
-
-                if (bestPath == null ||
-                    path.Count < bestPath.Count)
-                {
-                    bestPath = path;
-                }
-            }
-        }
-
-        return bestPath;
-    }
-
-    private HashSet<Vector3Int> GetBlockedCells()
-    {
-        if (CellReservationManager.Instance == null)
-            return new HashSet<Vector3Int>();
-
-        return CellReservationManager.Instance.GetBlockedCells(this);
-    }
-
+    // Resolves one attack, following the sequence in 17.6.
     private void AttackTarget(ArmyController target)
     {
-        if (target == null || target.isDead)
+        // 1) Validate attacker and target. Units with no Healthy can't attack (5.1).
+        if (target == null || target.isDead || CurrentHP <= 0)
             return;
 
-        // Attackers turn to face their target.
+        // 8.3: a unit faces its target before attacking.
         FaceTowards(target.CurrentCell);
 
-        // Which side of the target is hit depends on the TARGET's facing.
+        // 2) Attack direction, from the TARGET's facing.
         AttackDirection direction = CombatFormulas.GetAttackDirection(
             target.Facing,
             target.CurrentCell,
-            CurrentCell
+            CurrentCell,
+            config
         );
 
+        // 3) HP scaling. Before M4, Healthy = CurrentHP.
+        float effectiveAttack = CombatFormulas.EffectiveAttack(
+            Stats.Get(StatType.Attack),
+            CurrentHP,
+            MaxHP,
+            config.HpScalingExponent
+        );
+
+        // 4) + 7) Offensive modifiers, including passive skills (e.g. Focus Fire).
+        float attackModifier = GetOutgoingDamageMultiplier(target);
+
+        // 5) Effective defense. No Armor Penetration in Phase 1.
+        float effectiveDefense = CombatFormulas.EffectiveDefense(
+            target.Stats.Get(StatType.Defense),
+            0f
+        );
+
+        // 6) Facing modifier of the defender.
         float facingMultiplier =
             target.Stats.Get(CombatFormulas.FacingStat(direction));
 
-        int damage = CombatFormulas.Damage(
-            CombatFormulas.GetAttack(this),
-            target.Stats.Get(StatType.Defense),
-            facingMultiplier
+        // 8) Final damage, rounded half-up, minimum from config.
+        int damage = CombatFormulas.RoundDamage(
+            CombatFormulas.RawDamage(
+                effectiveAttack,
+                attackModifier,
+                facingMultiplier,
+                effectiveDefense,
+                config.DefenseScale
+            ),
+            config.MinimumDamage
         );
+
+        // Damage applied cannot exceed the target's current Healthy (5.4).
+        damage = Mathf.Min(damage, target.CurrentHP);
 
         AttackResult result = new AttackResult(
             this,
@@ -701,28 +408,35 @@ public class ArmyController : MonoBehaviour
             damage,
             direction,
             facingMultiplier,
-            GridDistance(CurrentCell, target.CurrentCell) <= 1
-        );
-
-        int baseDamage = CombatFormulas.Damage(
-            CombatFormulas.GetAttack(this),
-            target.Stats.Get(StatType.Defense),
-            1f
+            CombatFormulas.GridDistance(CurrentCell, target.CurrentCell) <= 1
         );
 
         // Damage record: side, attacker, target, damage and HP left.
         Debug.Log(
             $"[{direction.ToString().ToUpperInvariant()}] " +
             $"{gameObject.name} hits {target.gameObject.name} " +
-            $"for {damage} damage (base {baseDamage} x{facingMultiplier:0.##}). " +
-            $"{target.gameObject.name} HP: {Mathf.Max(0, target.CurrentHP - damage)}/{target.MaxHP}"
+            $"for {damage} damage (ATK {effectiveAttack:0.#} x{attackModifier:0.##} " +
+            $"x{facingMultiplier:0.##} vs DEF {effectiveDefense:0.#}). " +
+            $"{target.gameObject.name} HP: {target.CurrentHP - damage}/{target.MaxHP}"
         );
 
-        // Logged first, so a "defeated" line comes after the hit that caused it.
+        // 9) Update HP. Logged first, so "defeated" comes after the hit.
         target.AttackReceived?.Invoke(result);
         target.ApplyDamage(damage, logDamage: false);
 
+        // 12) Publish the result.
         AttackResolved?.Invoke(result);
+    }
+
+    // Product of all offensive multipliers from passive skills (1 = none).
+    private float GetOutgoingDamageMultiplier(ArmyController target)
+    {
+        float multiplier = 1f;
+
+        foreach (PassiveSkillRuntime skill in skillRuntimes)
+            multiplier *= skill.GetOutgoingDamageMultiplier(target);
+
+        return multiplier;
     }
 
     // ==========================================
@@ -768,8 +482,13 @@ public class ArmyController : MonoBehaviour
 
         isDead = true;
 
-        ClearAttackTarget();
-        HaltImmediately();
+        if (commands != null)
+            commands.OnUnitRemoved();
+
+        if (mover != null)
+            mover.HaltImmediately();
+
+        RemoveSkillRuntimes();
 
         if (CellReservationManager.Instance != null)
         {

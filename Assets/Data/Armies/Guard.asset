@@ -12,16 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4370e3e080052e4997baf885bff6d6f, type: 3}
   m_Name: Guard
   m_EditorClassIdentifier: Assembly-CSharp::UnitDefinition
+  unitId: 1
   unitName: Guard
   unitClass: 0
   unitSprite: {fileID: 0}
   portrait: {fileID: 0}
   baseHP: 200
-  baseDefense: 10
+  baseAttack: 25
+  baseDefense: 50
   baseSpeed: 0
   baseMovement: 1
   baseMorale: 100
   baseRange: 1
+  searchRange: 3
+  classMoraleLossMultiplier: 1
   facingModifier:
     front: 0.75
     flank: 1

@@ -12,16 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4370e3e080052e4997baf885bff6d6f, type: 3}
   m_Name: Cavalry
   m_EditorClassIdentifier: Assembly-CSharp::UnitDefinition
+  unitId: 3
   unitName: Cavalry
   unitClass: 2
   unitSprite: {fileID: 21300000, guid: 26924df4721d462f8dcb8dd858f04251, type: 3}
   portrait: {fileID: 0}
-  baseHP: 200
-  baseDefense: 10
+  baseHP: 180
+  baseAttack: 30
+  baseDefense: 0
   baseSpeed: 0
-  baseMovement: 2
+  baseMovement: 3
   baseMorale: 100
   baseRange: 1
+  searchRange: 3
+  classMoraleLossMultiplier: 1
   facingModifier:
     front: 0.8
     flank: 1

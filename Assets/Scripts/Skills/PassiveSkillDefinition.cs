@@ -4,8 +4,8 @@ using UnityEngine;
 // Base class for class passive skills (Engaged, Focus Fire, Charge).
 //
 // A definition only holds configuration (numbers to tune). Runtime state
-// (timers, stacks, buildup) is stored separately per unit, and the
-// behaviour that reacts to gameplay events is added in M2.5.
+// (timers, stacks, buildup) lives in a PassiveSkillRuntime per unit,
+// created by CreateRuntime, which reacts to gameplay events.
 public abstract class PassiveSkillDefinition : ScriptableObject
 {
     [SerializeField] private string skillName;
@@ -13,4 +13,11 @@ public abstract class PassiveSkillDefinition : ScriptableObject
 
     public string SkillName => skillName;
     public string Description => description;
+
+    // Create this skill's runtime state for one unit.
+    // Returns null while a skill has no behaviour yet.
+    public virtual PassiveSkillRuntime CreateRuntime()
+    {
+        return null;
+    }
 }

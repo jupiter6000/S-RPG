@@ -1,8 +1,8 @@
 
 using UnityEngine;
 
-// Guard passive: a successful melee attack slows the target.
-// Does not stack. Ends a few seconds after the Guard's last hit.
+// Guard passive: each successful melee hit slows the target's movement.
+// Does not stack. Lasts a fixed time, refreshed by every new hit.
 [CreateAssetMenu(
     fileName = "Engaged",
     menuName = "SRPG/Skills/Engaged"
@@ -12,9 +12,18 @@ public class EngagedDefinition : PassiveSkillDefinition
     [Tooltip("Target movement reduction, in percent.")]
     [SerializeField, Range(0f, 100f)] private float movementPenaltyPercent = 30f;
 
-    [Tooltip("Seconds after the Guard's last successful attack before Engaged ends.")]
-    [SerializeField, Min(0f)] private float durationAfterLastHit = 2f;
+    [Tooltip("Seconds the slow lasts. Each new hit resets it to this value.")]
+    [SerializeField, Min(0f)] private float duration = 10.1f;
+
+    [Tooltip("Only melee hits (adjacent) apply Engaged.")]
+    [SerializeField] private bool meleeOnly = true;
 
     public float MovementPenaltyPercent => movementPenaltyPercent;
-    public float DurationAfterLastHit => durationAfterLastHit;
+    public float Duration => duration;
+    public bool MeleeOnly => meleeOnly;
+
+    public override PassiveSkillRuntime CreateRuntime()
+    {
+        return new EngagedRuntime(this);
+    }
 }

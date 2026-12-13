@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdfaaf64795f4b52b74a30e38b34f407, type: 3}
+  m_Name: BattleBalanceConfig
+  m_EditorClassIdentifier: Assembly-CSharp::BattleBalanceConfig
+  hpScalingExponent: 0.6
+  defenseScale: 100
+  minimumDamage: 1
+  woundedRatio: 0.7
+  baseAttackInterval: 5
+  attackSpeedScale: 100
+  frontMaxAngle: 60
+  rearMinAngle: 120
+  targetSearchInterval: 0.5
+  blockedWaitTime: 0.5
+  blockedGiveUpTime: 2

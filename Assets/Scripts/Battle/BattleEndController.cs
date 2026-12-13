@@ -16,7 +16,6 @@ public enum BattleResult
 // The result screen is a simple placeholder until the M4 post-battle report.
 public class BattleEndController : MonoBehaviour
 {
-    [SerializeField] private KeyCode restartKey = KeyCode.R;
     [SerializeField] private bool showResultScreen = true;
 
     public static bool IsBattleOver { get; private set; }
@@ -69,12 +68,6 @@ public class BattleEndController : MonoBehaviour
     private void OnDestroy()
     {
         IsBattleOver = false;
-    }
-
-    private void Update()
-    {
-        if (IsBattleOver && Input.GetKeyDown(restartKey))
-            RestartBattle();
     }
 
     private void RegisterArmy(ArmyController army)
@@ -237,7 +230,7 @@ public class BattleEndController : MonoBehaviour
         y += 50f;
 
         if (GUI.Button(new Rect(panel.x + (width - 200f) * 0.5f, y, 200f, 40f),
-                $"Restart ({restartKey})"))
+                "Restart"))
         {
             RestartBattle();
         }
