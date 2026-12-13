@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Charge
   m_EditorClassIdentifier: Assembly-CSharp::ChargeDefinition
   skillName: Charge
-  description: After moving without stopping long enough, the next successful attack deals bonus morale damage. Used up by that attack.
+  description: After moving continuously for 5 seconds, the Cavalry is fully charged. The next successful attack causes ChargeShock morale loss (5 front, 7 flank, 10 rear) and uses up the charge. Stopping or attacking before full charge resets the buildup.
   buildupSeconds: 5
-  moraleBreakBonusPercent: 100
+  chargeShockFront: 5
+  chargeShockFlank: 7
+  chargeShockRear: 10
