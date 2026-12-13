@@ -25,9 +25,8 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     [SerializeField] private Color selectedColor = new Color(1f, 0.85f, 0.2f, 1f);
     [SerializeField] private Color defeatedColor = new Color(0.3f, 0.3f, 0.3f, 1f);
 
-    [Header("HP Colors")]
-    [SerializeField] private Color hpHighColor = new Color(0.2f, 0.85f, 0.2f, 1f);
-    [SerializeField] private Color hpLowColor = new Color(0.9f, 0.2f, 0.15f, 1f);
+    [Header("HP bar (14, Addendum): Healthy | Wounded | Casualty")]
+    [SerializeField] private ManpowerBarColors hpBarColors = ManpowerBarColors.Default;
 
     [Header("Defeated")]
     [SerializeField, Range(0f, 1f)] private float defeatedAlpha = 0.55f;
@@ -56,6 +55,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     private Color portraitBaseColor = Color.white;
     private int maxHP;
     private bool isDefeated;
+    private ManpowerBarView hpBar;
     private bool hasLeftBattlefield;
     private Image crackOverlay;
     private Image whiteFlag;
@@ -116,7 +116,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         if (selection != null)
             selection.SelectionChanged += OnSelectionChanged;
 
-        RefreshHealth(army.CurrentHP);
+        RefreshHealth();
         RefreshState();
         RefreshHoldIndicator();
         RefreshMoraleIndicator();
@@ -159,7 +159,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
     private void OnHealthChanged(ArmyController changedArmy)
     {
-        RefreshHealth(changedArmy.CurrentHP);
+        RefreshHealth();
     }
 
     private void OnDefeated(ArmyController defeatedArmy)
@@ -169,7 +169,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         defeatedArmy.HealthChanged -= OnHealthChanged;
         defeatedArmy.Defeated -= OnDefeated;
 
-        RefreshHealth(0);
+        RefreshHealth();
         RefreshState();
         RefreshHoldIndicator();
         RefreshMoraleIndicator();
@@ -294,23 +294,23 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         return label;
     }
 
-    private void RefreshHealth(int currentHP)
+    // Current HP (= Healthy) and the Healthy | Wounded | Casualty bar (14).
+    private void RefreshHealth()
     {
-        float percent = maxHP > 0
-            ? Mathf.Clamp01((float)currentHP / maxHP)
-            : 0f;
+        if (army == null)
+            return;
 
-        if (hpFill != null)
-        {
-            hpFill.fillAmount = percent;
-            hpFill.color = Color.Lerp(hpLowColor, hpHighColor, percent);
-        }
+        if (hpBar == null && hpFill != null)
+            hpBar = new ManpowerBarView(hpFill, hpBarColors);
+
+        if (hpBar != null)
+            hpBar.Refresh(army.Healthy, army.Wounded, army.Casualty, maxHP);
 
         if (hpText != null)
         {
             hpText.text = isDefeated
                 ? defeatedLabel
-                : $"{currentHP}/{maxHP}";
+                : $"{army.Healthy}/{maxHP}";
         }
     }
 
