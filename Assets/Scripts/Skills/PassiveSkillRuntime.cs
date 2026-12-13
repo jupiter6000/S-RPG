@@ -30,6 +30,18 @@ public abstract class PassiveSkillRuntime
     // Called every frame with Time.deltaTime (0 while paused).
     public virtual void Tick(float deltaTime) { }
 
+    // Charge (10.5): if this skill replaces the morale loss of the owner's
+    // current hit, consume it and return the value. Called once per hit,
+    // before the result is published.
+    public virtual bool TryConsumeMoraleShock(
+        ArmyController target,
+        AttackDirection direction,
+        out float moraleShock)
+    {
+        moraleShock = 0f;
+        return false;
+    }
+
     // Offensive damage multiplier for the owner's next attack on this target
     // (17.6 step 7, e.g. Focus Fire). 1 = no change.
     public virtual float GetOutgoingDamageMultiplier(ArmyController target)

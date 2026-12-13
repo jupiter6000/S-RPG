@@ -86,4 +86,35 @@ public class GridManager : MonoBehaviour
         width = Mathf.Max(1, width);
         height = Mathf.Max(1, height);
     }
+
+    // Map boundary = the map's edge tiles (10.7).
+    public bool IsOnMapEdge(Vector3Int cell)
+    {
+        if (!IsInsideBounds(cell))
+            return false;
+
+        return cell.x == origin.x ||
+               cell.y == origin.y ||
+               cell.x == origin.x + width - 1 ||
+               cell.y == origin.y + height - 1;
+    }
+
+    // All walkable edge tiles of the map.
+    public System.Collections.Generic.List<Vector3Int> GetMapEdgeCells()
+    {
+        var cells = new System.Collections.Generic.List<Vector3Int>();
+
+        for (int x = 0; x < width; x++)
+        {
+            for (int y = 0; y < height; y++)
+            {
+                Vector3Int cell = origin + new Vector3Int(x, y, 0);
+
+                if (IsOnMapEdge(cell) && IsWalkable(cell))
+                    cells.Add(cell);
+            }
+        }
+
+        return cells;
+    }
 }

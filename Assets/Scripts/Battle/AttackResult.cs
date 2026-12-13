@@ -19,13 +19,25 @@ public readonly struct AttackResult
     public readonly float FacingMultiplier;
     public readonly bool IsMelee;
 
+    // Morale lost by the target from this hit (0 if the hit eliminated it).
+    public readonly float MoraleLoss;
+
+    // True when this hit consumed a Charge (morale loss = ChargeShock).
+    public readonly bool IsChargeAttack;
+
+    // Units actively attacking the target when the hit landed (Pressure, 10.4).
+    public readonly int AttackingUnits;
+
     public AttackResult(
         ArmyController attacker,
         ArmyController target,
         int damage,
         AttackDirection direction,
         float facingMultiplier,
-        bool isMelee)
+        bool isMelee,
+        float moraleLoss,
+        bool isChargeAttack,
+        int attackingUnits)
     {
         Attacker = attacker;
         Target = target;
@@ -33,5 +45,8 @@ public readonly struct AttackResult
         Direction = direction;
         FacingMultiplier = facingMultiplier;
         IsMelee = isMelee;
+        MoraleLoss = moraleLoss;
+        IsChargeAttack = isChargeAttack;
+        AttackingUnits = attackingUnits;
     }
 }

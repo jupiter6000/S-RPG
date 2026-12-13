@@ -26,6 +26,7 @@ public class UnitCommandController : MonoBehaviour
 
     private float searchTimer;
     private float approachRetryTimer;
+    private float retreatRetryTimer;
 
     // The target's cell when the current approach route was planned.
     private Vector3Int chaseTargetCell;
@@ -38,8 +39,11 @@ public class UnitCommandController : MonoBehaviour
     // Raised with the new state.
     public event Action<UnitCommandController, UnitState> StateChanged;
 
-    private bool CanCommand =>
-        unit != null && !unit.IsDead && unit.Stats != null && State != UnitState.Routed;
+    private bool IsActive =>
+        unit != null && unit.IsOnBattlefield && unit.Stats != null;
+
+    // A Routed unit cannot be commanded (3.2, 10.7).
+    private bool CanCommand => IsActive && State != UnitState.Routed;
 
     private void Awake()
     {
@@ -97,6 +101,19 @@ public class UnitCommandController : MonoBehaviour
         CurrentTarget = null;
     }
 
+    // Morale reached Routed (10.7): disengage immediately, drop the target,
+    // stop at the next tile and retreat to the nearest map edge.
+    public void EnterRouted()
+    {
+        if (!IsActive || State == UnitState.Routed)
+            return;
+
+        CurrentTarget = null;
+        mover.RequestStop();
+        retreatRetryTimer = 0f;
+        SetState(UnitState.Routed);
+    }
+
     // ==========================================
     // QUERIES
     // ==========================================
@@ -124,10 +141,16 @@ public class UnitCommandController : MonoBehaviour
     private void Update()
     {
         // Orders can be given while paused, but nothing resolves.
-        if (!CanCommand || Time.timeScale <= 0f)
+        if (!IsActive || Time.timeScale <= 0f)
             return;
 
         float deltaTime = Time.deltaTime;
+
+        if (State == UnitState.Routed)
+        {
+            TickRouted(deltaTime);
+            return;
+        }
 
         switch (State)
         {
@@ -259,6 +282,52 @@ public class UnitCommandController : MonoBehaviour
 
         if (CurrentTarget != null)
             unit.TryAttack(CurrentTarget);
+    }
+
+    // Routed (10.7): walk to the nearest map edge tile, ignoring enemies, at
+    // the unit's current MovementSPD. On the edge, leave the battlefield.
+    private void TickRouted(float deltaTime)
+    {
+        if (mover.IsMoving)
+            return;
+
+        if (unit.Grid.IsOnMapEdge(unit.CurrentCell))
+        {
+            unit.LeaveBattlefield();
+            return;
+        }
+
+        retreatRetryTimer -= deltaTime;
+
+        if (retreatRetryTimer > 0f)
+            return;
+
+        List<Vector3Int> path = FindPathToNearestEdge();
+
+        if (path != null)
+            mover.FollowPath(path);
+        else
+            retreatRetryTimer = unit.MoraleConfig.RoutedRetreatRetryInterval;
+    }
+
+    // Path to the nearest reachable map edge tile, or null.
+    private List<Vector3Int> FindPathToNearestEdge()
+    {
+        List<Vector3Int> edges = unit.Grid.GetMapEdgeCells();
+        Vector3Int from = unit.CurrentCell;
+
+        edges.Sort((a, b) =>
+            CombatFormulas.GridDistance(from, a).CompareTo(CombatFormulas.GridDistance(from, b)));
+
+        foreach (Vector3Int edge in edges)
+        {
+            List<Vector3Int> path = mover.FindPathTo(edge);
+
+            if (path != null)
+                return path;
+        }
+
+        return null;
     }
 
     // Target lost or invalid: pick a new one (11.5), otherwise Idle (11.6).

@@ -16,6 +16,7 @@ public class ArmySpawner : MonoBehaviour
     [SerializeField] private GridManager gridManager;
     [SerializeField] private ArmyController armyPrefab;
     [SerializeField] private BattleBalanceConfig balanceConfig;
+    [SerializeField] private MoraleConfig moraleConfig;
 
     [Header("Army Parents")]
     [SerializeField] private Transform playerArmyParent;
@@ -52,6 +53,7 @@ public class ArmySpawner : MonoBehaviour
         if (gridManager == null ||
             armyPrefab == null ||
             balanceConfig == null ||
+            moraleConfig == null ||
             parent == null)
         {
             Debug.LogError(
@@ -92,6 +94,7 @@ public class ArmySpawner : MonoBehaviour
                 spawn.cell,
                 gridManager,
                 balanceConfig,
+                moraleConfig,
                 FacingTowardMapCenter(spawn.cell),
                 nextBattleUnitId++
             );

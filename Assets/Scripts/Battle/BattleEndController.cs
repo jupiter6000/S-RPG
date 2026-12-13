@@ -59,10 +59,16 @@ public class BattleEndController : MonoBehaviour
         ArmyController.AnyArmyInitialized -= RegisterArmy;
 
         foreach (ArmyController army in playerArmies)
-            army.Defeated -= OnArmyDefeated;
+            UnsubscribeArmy(army);
 
         foreach (ArmyController army in enemyArmies)
-            army.Defeated -= OnArmyDefeated;
+            UnsubscribeArmy(army);
+    }
+
+    private void UnsubscribeArmy(ArmyController army)
+    {
+        army.Defeated -= OnArmyDefeated;
+        army.LeftBattlefield -= OnArmyDefeated;
     }
 
     private void OnDestroy()
@@ -81,11 +87,13 @@ public class BattleEndController : MonoBehaviour
 
         side.Add(army);
         army.Defeated += OnArmyDefeated;
+        army.LeftBattlefield += OnArmyDefeated;
     }
 
+    // Eliminated, or routed and left the battlefield (16.1).
     private void OnArmyDefeated(ArmyController army)
     {
-        army.Defeated -= OnArmyDefeated;
+        UnsubscribeArmy(army);
         CheckForBattleEnd();
     }
 
@@ -155,7 +163,9 @@ public class BattleEndController : MonoBehaviour
 
         foreach (ArmyController army in armies)
         {
-            if (!army.IsDead)
+            // Combat-effective (16.1): not eliminated and not a routed unit
+            // that left the field. Routed units still on the field count.
+            if (army.IsOnBattlefield)
                 count++;
         }
 

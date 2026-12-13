@@ -932,3 +932,7 @@ MonoBehaviour:
   hpLowColor: {r: 0.9, g: 0.2, b: 0.15, a: 1}
   defeatedAlpha: 0.55
   defeatedLabel: Defeated
+  crackSprite: {fileID: 21300000, guid: d8cab32db7e640e7af2c796ca2cfaef2, type: 3}
+  whiteFlagSprite: {fileID: 21300000, guid: b9897e1cae534dd285d222ab3acd0c2d, type: 3}
+  whiteFlagSize: 72
+  whiteFlagOffset: {x: -8, y: -8}

@@ -23,6 +23,7 @@ public class ArmyController : MonoBehaviour
     private SpriteRenderer spriteRenderer;
     private GridManager gridManager;
     private BattleBalanceConfig config;
+    private MoraleConfig moraleConfig;
     private UnitMover mover;
     private UnitCommandController commands;
 
@@ -51,8 +52,13 @@ public class ArmyController : MonoBehaviour
     // Timed buffs/debuffs on this unit (e.g. Engaged).
     public TimedEffects Effects { get; private set; }
 
+    // Runtime morale (10).
+    public UnitMorale Morale { get; private set; }
+    public MoraleState MoraleState => Morale != null ? Morale.State : MoraleState.Steady;
+
     public UnitDefinition Definition => definition;
     public BattleBalanceConfig Config => config;
+    public MoraleConfig MoraleConfig => moraleConfig;
     public GridManager Grid => gridManager;
     public UnitMover Mover => mover;
 
@@ -68,6 +74,12 @@ public class ArmyController : MonoBehaviour
 
     public bool IsSelected => isSelected;
     public bool IsDead => isDead;
+
+    // A routed unit that reached the map edge and left the battle (10.7).
+    public bool HasLeftBattlefield { get; private set; }
+
+    // Still taking part: not eliminated and not departed (16.1).
+    public bool IsOnBattlefield => !isDead && !HasLeftBattlefield;
     public bool IsMoving => mover != null && mover.IsMoving;
     public UnitState State => commands != null ? commands.State : UnitState.Idle;
     public ArmyController CurrentTarget => commands != null ? commands.CurrentTarget : null;
@@ -117,6 +129,15 @@ public class ArmyController : MonoBehaviour
     // Raised when the facing direction changes.
     public event Action<ArmyController> FacingChanged;
 
+    // Raised when the morale state changes (Steady / Shaken / Routed).
+    public event Action<ArmyController, MoraleState> MoraleStateChanged;
+
+    // UnitRoutedEvent (17.5): raised once when the unit becomes Routed.
+    public event Action<ArmyController> Routed;
+
+    // Raised once when a routed unit leaves the battlefield (counts as survived).
+    public event Action<ArmyController> LeftBattlefield;
+
     // Clear static events even when domain reload is disabled.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -137,7 +158,7 @@ public class ArmyController : MonoBehaviour
 
     private void Update()
     {
-        if (isDead || Effects == null)
+        if (!IsOnBattlefield || Effects == null)
             return;
 
         // Time.deltaTime is 0 while paused, so timers freeze during pause.
@@ -158,13 +179,14 @@ public class ArmyController : MonoBehaviour
         Vector3Int cell,
         GridManager manager,
         BattleBalanceConfig balanceConfig,
+        MoraleConfig battleMoraleConfig,
         GridDirection facing,
         int battleUnitId)
     {
-        if (data == null || manager == null || balanceConfig == null)
+        if (data == null || manager == null || balanceConfig == null || battleMoraleConfig == null)
         {
             Debug.LogError(
-                "Army initialization failed: Missing data, GridManager or BattleBalanceConfig."
+                "Army initialization failed: Missing data, GridManager, BattleBalanceConfig or MoraleConfig."
             );
             return;
         }
@@ -184,7 +206,12 @@ public class ArmyController : MonoBehaviour
         Faction = faction;
         gridManager = manager;
         config = balanceConfig;
+        moraleConfig = battleMoraleConfig;
         BattleUnitId = battleUnitId;
+
+        // Morale starts at MaxMorale = BaseMorale stat (veteran bonus later).
+        Morale = new UnitMorale(moraleConfig, Stats.Get(StatType.Morale));
+        Morale.StateChanged += OnMoraleStateChanged;
         attackCooldown = 0f; // 7.2: the first attack is immediate.
 
         CurrentCell = cell;
@@ -340,7 +367,8 @@ public class ArmyController : MonoBehaviour
     // Returns true when an attack was made.
     public bool TryAttack(ArmyController target)
     {
-        if (isDead || IsMoving || !IsAttackReady)
+        // Routed units cannot attack (10.7).
+        if (!IsOnBattlefield || IsMoving || !IsAttackReady || MoraleState == MoraleState.Routed)
             return false;
 
         if (!TargetSelector.IsValidTarget(this, target) || !IsInAttackRange(target))
@@ -404,6 +432,26 @@ public class ArmyController : MonoBehaviour
 
         // Damage applied cannot exceed the target's current Healthy (5.4).
         damage = Mathf.Min(damage, target.CurrentHP);
+        bool targetSurvives = target.CurrentHP - damage > 0;
+
+        // 10) Morale change (10.3 - 10.6). Charge replaces the normal loss
+        // with ChargeShock and is consumed by this hit either way.
+        int attackingUnits = CountUnitsActivelyAttacking(target);
+        bool isChargeAttack = TryConsumeMoraleShock(target, direction, out float chargeShock);
+
+        float moraleLoss = 0f;
+
+        if (targetSurvives)
+        {
+            moraleLoss = isChargeAttack
+                ? chargeShock
+                : MoraleFormulas.NormalMoraleLoss(
+                    target.moraleConfig,
+                    attackingUnits,
+                    direction,
+                    target.Stats.Get(StatType.MoraleLossMultiplier)
+                );
+        }
 
         AttackResult result = new AttackResult(
             this,
@@ -411,7 +459,10 @@ public class ArmyController : MonoBehaviour
             damage,
             direction,
             facingMultiplier,
-            CombatFormulas.GridDistance(CurrentCell, target.CurrentCell) <= 1
+            CombatFormulas.GridDistance(CurrentCell, target.CurrentCell) <= 1,
+            moraleLoss,
+            isChargeAttack,
+            attackingUnits
         );
 
         // Damage record: side, attacker, target, damage and HP left.
@@ -423,12 +474,57 @@ public class ArmyController : MonoBehaviour
             $"{target.gameObject.name} HP: {target.CurrentHP - damage}/{target.MaxHP}"
         );
 
+        if (targetSurvives)
+        {
+            Debug.Log(
+                $"[MORALE] {target.gameObject.name} -{moraleLoss:0.##} " +
+                (isChargeAttack
+                    ? "(ChargeShock)"
+                    : $"(pressure x{moraleConfig.GetPressureMultiplier(attackingUnits):0.##} " +
+                      $"from {attackingUnits}, {direction} " +
+                      $"x{moraleConfig.GetFacingMoraleLossMultiplier(direction):0.##}, " +
+                      $"class x{target.Stats.Get(StatType.MoraleLossMultiplier):0.##})") +
+                $" -> {Mathf.Max(0f, target.Morale.Current - moraleLoss):0.##}/{target.Morale.Max:0.##}"
+            );
+        }
+
         // 9) Update HP. Logged first, so "defeated" comes after the hit.
         target.AttackReceived?.Invoke(result);
         target.ApplyDamage(damage, logDamage: false);
 
+        // 10) + 11) Morale and Shaken / Rout (elimination handled in ApplyDamage).
+        if (!target.isDead)
+            target.Morale.ApplyLoss(moraleLoss);
+
         // 12) Publish the result.
         AttackResolved?.Invoke(result);
+    }
+
+    // Pressure (10.4): units of the other side actively attacking the target
+    // (stopped, in range, targeting it). Includes this attacker.
+    private int CountUnitsActivelyAttacking(ArmyController target)
+    {
+        int count = 0;
+
+        foreach (ArmyController unit in FindObjectsByType<ArmyController>(FindObjectsSortMode.None))
+        {
+            if (unit.Faction != target.Faction && unit.IsOnBattlefield && unit.IsActivelyAttacking(target))
+                count++;
+        }
+
+        return Mathf.Max(1, count);
+    }
+
+    private bool TryConsumeMoraleShock(ArmyController target, AttackDirection direction, out float shock)
+    {
+        foreach (PassiveSkillRuntime skill in skillRuntimes)
+        {
+            if (skill.TryConsumeMoraleShock(target, direction, out shock))
+                return true;
+        }
+
+        shock = 0f;
+        return false;
     }
 
     // Product of all offensive multipliers from passive skills (1 = none).
@@ -440,6 +536,53 @@ public class ArmyController : MonoBehaviour
             multiplier *= skill.GetOutgoingDamageMultiplier(target);
 
         return multiplier;
+    }
+
+    // ==========================================
+    // MORALE AND ROUT
+    // ==========================================
+
+    private void OnMoraleStateChanged(MoraleState previous, MoraleState state)
+    {
+        Debug.Log($"[MORALE] {gameObject.name} is {state.ToString().ToUpperInvariant()}");
+
+        MoraleStateChanged?.Invoke(this, state);
+
+        if (state == MoraleState.Routed)
+        {
+            // Overrides every other state and retreats to the map edge (10.7).
+            if (commands != null)
+                commands.EnterRouted();
+
+            Routed?.Invoke(this);
+        }
+    }
+
+    // A routed unit reached the map edge: it leaves the battle and, with
+    // Healthy > 0, counts as survived (10.7). The object and data are kept.
+    public void LeaveBattlefield()
+    {
+        if (isDead || HasLeftBattlefield)
+            return;
+
+        HasLeftBattlefield = true;
+
+        if (commands != null)
+            commands.OnUnitRemoved();
+
+        if (mover != null)
+            mover.HaltImmediately();
+
+        RemoveSkillRuntimes();
+
+        if (CellReservationManager.Instance != null)
+            CellReservationManager.Instance.ReleaseAll(this);
+
+        Debug.Log($"[ROUT] {gameObject.name} left the battlefield (survived, HP {CurrentHP}/{MaxHP})");
+
+        LeftBattlefield?.Invoke(this);
+
+        gameObject.SetActive(false);
     }
 
     // ==========================================
@@ -455,7 +598,7 @@ public class ArmyController : MonoBehaviour
     // so they apply damage without a second log line.
     private void ApplyDamage(int damage, bool logDamage)
     {
-        if (isDead)
+        if (!IsOnBattlefield)
             return;
 
         damage = Mathf.Max(0, damage);
