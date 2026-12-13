@@ -2,7 +2,7 @@
 using UnityEngine;
 
 // Charge at runtime for one Cavalry unit: buildup progress and whether it is
-// fully charged (runtime state, 17.3).
+// fully charged (ChargeBuildUpProgress, runtime state, 17.3).
 public class ChargeRuntime : PassiveSkillRuntime
 {
     private readonly ChargeDefinition definition;
@@ -12,7 +12,7 @@ public class ChargeRuntime : PassiveSkillRuntime
         this.definition = definition;
     }
 
-    // Seconds of continuous movement so far.
+    // Seconds of buildup so far (0 .. BuildupSeconds).
     public float Buildup { get; private set; }
 
     public bool IsCharged { get; private set; }
@@ -25,27 +25,29 @@ public class ChargeRuntime : PassiveSkillRuntime
     // ChargeShock of the last charged attack.
     public float LastChargeShock { get; private set; }
 
+    // Project Context v1.4, 9.3: Charge builds up automatically in game time,
+    // moving or standing still. While the unit is attacking (actively
+    // attacking a target, 10.4) the buildup resets to 0 and only runs again
+    // once it stops attacking. A full charge stops the timer and never expires.
     public override void Tick(float deltaTime)
     {
-        // Paused (deltaTime 0): nothing changes. Full charge never expires.
+        // Paused (deltaTime 0): nothing changes.
         if (IsCharged || deltaTime <= 0f)
             return;
 
-        if (Owner.IsMoving)
+        if (Owner.IsActivelyAttacking(Owner.CurrentTarget))
         {
-            Buildup += deltaTime;
-
-            if (Buildup >= definition.BuildupSeconds)
-            {
-                Buildup = definition.BuildupSeconds;
-                IsCharged = true;
-                Debug.Log($"[CHARGE] {Owner.name} is fully charged");
-            }
-        }
-        else if (Buildup > 0f)
-        {
-            // Stopping before fully charged resets the buildup.
             Buildup = 0f;
+            return;
+        }
+
+        Buildup += deltaTime;
+
+        if (Buildup >= definition.BuildupSeconds)
+        {
+            Buildup = definition.BuildupSeconds;
+            IsCharged = true;
+            Debug.Log($"[CHARGE] {Owner.name} is fully charged");
         }
     }
 
@@ -76,8 +78,8 @@ public class ChargeRuntime : PassiveSkillRuntime
 
     protected override void OnAttackResolved(AttackResult result)
     {
-        // Attacking before fully charged resets the buildup. (A charged hit
-        // was already consumed in TryConsumeMoraleShock.)
+        // Attacking resets the buildup; a new buildup starts from 0.
+        // (A charged hit was already consumed in TryConsumeMoraleShock.)
         Buildup = 0f;
     }
 }
