@@ -229,6 +229,15 @@ public class ArmyController : MonoBehaviour
         if (definition.UnitSprite != null)
             spriteRenderer.sprite = definition.UnitSprite;
 
+        // TEST ONLY: optional sprite animation (presentation only).
+        if (definition.TestAnimation != null)
+        {
+            if (!TryGetComponent(out UnitSpriteAnimator spriteAnimator))
+                spriteAnimator = gameObject.AddComponent<UnitSpriteAnimator>();
+
+            spriteAnimator.Setup(definition.TestAnimation);
+        }
+
         transform.position = gridManager.CellToWorld(cell);
 
         factionColor = faction == ArmyFaction.Player

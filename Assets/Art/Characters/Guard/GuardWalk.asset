@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2703ec5c44b042e5bfb319eb6b373898, type: 3}
+  m_Name: GuardWalk
+  m_EditorClassIdentifier: Assembly-CSharp::DirectionalSpriteAnimation
+  directions:
+  - name: east
+    frames:
+    - {fileID: 21300000, guid: 7f0815667107470dbd6add8e1fcbb20f, type: 3}
+    - {fileID: 21300000, guid: 033f6a968c4a4d4a836c19976e7a40d2, type: 3}
+    - {fileID: 21300000, guid: b34594bb86324af8a915f99239b1dbcc, type: 3}
+    - {fileID: 21300000, guid: 49dddc3169b840959ea834a9962518a3, type: 3}
+    - {fileID: 21300000, guid: e66749a1b7e24f81ba5a556e72e4a1cf, type: 3}
+    - {fileID: 21300000, guid: 0676834f8c234a40a1b59633c1b66cfd, type: 3}
+  - name: north-east
+    frames:
+    - {fileID: 21300000, guid: 6bc5393a89514eb08d8e92057af90cff, type: 3}
+    - {fileID: 21300000, guid: e8f59268edf3442b9dc2d0f30347e4df, type: 3}
+    - {fileID: 21300000, guid: 35fc746adf964d25b2e8961f21c84c9c, type: 3}
+    - {fileID: 21300000, guid: db0f4233aa834b519b6d944cf4a11a87, type: 3}
+    - {fileID: 21300000, guid: 93bff504b41b4435bb6f67b34c17a463, type: 3}
+    - {fileID: 21300000, guid: 48314f5311f54b84b2d38a7f314b6d24, type: 3}
+  - name: north
+    frames:
+    - {fileID: 21300000, guid: edb97c20671f4b63b0e0ecbafad8006c, type: 3}
+    - {fileID: 21300000, guid: e8b4f47bd6ed4070902bf1a36855e508, type: 3}
+    - {fileID: 21300000, guid: e3057f6a87d24b48bab4c78ea9b23af5, type: 3}
+    - {fileID: 21300000, guid: bc2063ef58e2462584c89a25d2afea6e, type: 3}
+    - {fileID: 21300000, guid: 667d293b29f64bd1abd1a289b1fef28d, type: 3}
+    - {fileID: 21300000, guid: c2f8bee20a034b30be9457c0da00f50b, type: 3}
+  - name: north-west
+    frames:
+    - {fileID: 21300000, guid: 8c0b7140898a4c809aed84be8dfadf7b, type: 3}
+    - {fileID: 21300000, guid: fb05023b9b5941879bd0c3258a623779, type: 3}
+    - {fileID: 21300000, guid: b79d5c13534c461194554c6797944761, type: 3}
+    - {fileID: 21300000, guid: 81a68acaadf044e2801ba46896877bc3, type: 3}
+    - {fileID: 21300000, guid: b9bd670a435a4055aef412971a260d83, type: 3}
+    - {fileID: 21300000, guid: 5c771b76965f400db227999a2a3a363c, type: 3}
+  - name: west
+    frames:
+    - {fileID: 21300000, guid: bc82b17f84294a2fadada2f698a5830f, type: 3}
+    - {fileID: 21300000, guid: 5d20768a76f64ecb8999507946471cbf, type: 3}
+    - {fileID: 21300000, guid: be8358266f54481bb95f944a4dae59de, type: 3}
+    - {fileID: 21300000, guid: f969af92a35d4deba65213b92190032c, type: 3}
+    - {fileID: 21300000, guid: 5f49810174fe4ad5bc66d0c86146554f, type: 3}
+    - {fileID: 21300000, guid: 104e0534e07d48c99b0f43f8ea1f0227, type: 3}
+  - name: south-west
+    frames:
+    - {fileID: 21300000, guid: 68e04b832c6c4ff38068aefdc06bd7da, type: 3}
+    - {fileID: 21300000, guid: e950be8e965745a4b9ce2615751a7b22, type: 3}
+    - {fileID: 21300000, guid: 8b019591e75b4b0eb2a992989ccfbdc6, type: 3}
+    - {fileID: 21300000, guid: 2cc9a6e8f7d24b2e99e514a2071ccaa2, type: 3}
+    - {fileID: 21300000, guid: 25acaf20ce2a401f978951492d23f3c4, type: 3}
+    - {fileID: 21300000, guid: 5fb962e0075e4b3594b1a87d01c0eed0, type: 3}
+  - name: south
+    frames:
+    - {fileID: 21300000, guid: fe31b1a93a9048dc844e83f692ae4eb7, type: 3}
+    - {fileID: 21300000, guid: be555f65a6e0427bbf5ac8eda82c702e, type: 3}
+    - {fileID: 21300000, guid: bab7a3d0014f4b1a9c96f56aaacb60f9, type: 3}
+    - {fileID: 21300000, guid: ad665c2013d54f51b73f57c6614755ca, type: 3}
+    - {fileID: 21300000, guid: 90282755e3dc46399ad58f938eb296e2, type: 3}
+    - {fileID: 21300000, guid: 4385edd6d4814814af06d0c18d5f7ae1, type: 3}
+  - name: south-east
+    frames:
+    - {fileID: 21300000, guid: 6a3af06411a749139b936eb71a243756, type: 3}
+    - {fileID: 21300000, guid: 66e5907f283d41a2956f0306a247a2d8, type: 3}
+    - {fileID: 21300000, guid: 36723e37cc33474ca5bf36b86de96c24, type: 3}
+    - {fileID: 21300000, guid: fc773b515d734ad68afe6d3b748d204d, type: 3}
+    - {fileID: 21300000, guid: d258fe4775dd43cfac6b0cf1bb74a8b9, type: 3}
+    - {fileID: 21300000, guid: 7ec2884b0e4f426682865e4738eecd8b, type: 3}
+  framesPerSecond: 5

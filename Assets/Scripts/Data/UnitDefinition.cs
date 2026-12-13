@@ -59,6 +59,9 @@ public class UnitDefinition : ScriptableObject
     [Tooltip("Shown on the unit card. Leave empty to keep the card's default image.")]
     [SerializeField] private Sprite portrait;
 
+    [Tooltip("TEST ONLY (not Phase 1 scope): 8-direction sprite animation. Leave empty for none.")]
+    [SerializeField] private DirectionalSpriteAnimation testAnimation;
+
     [Header("Base Stats")]
     [Tooltip("MaxHP: manpower (number of soldiers) at the start of the battle.")]
     [SerializeField, Min(1)] private int baseHP = 200;
@@ -100,6 +103,7 @@ public class UnitDefinition : ScriptableObject
     public UnitClass UnitClass => unitClass;
     public Sprite UnitSprite => unitSprite;
     public Sprite Portrait => portrait;
+    public DirectionalSpriteAnimation TestAnimation => testAnimation;
 
     public int BaseHP => baseHP;
     public int BaseAttack => baseAttack;
