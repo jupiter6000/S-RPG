@@ -3968,6 +3968,7 @@ GameObject:
   - component: {fileID: 738351171}
   - component: {fileID: 738351172}
   - component: {fileID: 738351173}
+  - component: {fileID: 738351174}
   m_Layer: 0
   m_Name: BattleManager
   m_TagString: Untagged
@@ -4772,7 +4773,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 865add439ab1414788017312ddd07607, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BattleEndController
-  showResultScreen: 1
 --- !u!114 &738351172
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4800,3 +4800,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::VeteranProgression
   battleEnd: {fileID: 738351171}
   veteranConfig: {fileID: 11400000, guid: 4e72a153d17c48e38cfd67449b06cb3a, type: 2}
+--- !u!114 &738351174
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 738351159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 28b421650a234ab68be48a99e586758d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BattleResultScreen
+  battleEnd: {fileID: 738351171}
+  veteranProgression: {fileID: 738351173}
