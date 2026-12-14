@@ -58,6 +58,21 @@ public static class CombatFormulas
         return Mathf.Max(minimumDamage, Mathf.FloorToInt(rawDamage + 0.5f));
     }
 
+    // 6.1 / 6.2: split integer damage into Wounded and Casualty.
+    //   WoundedGain  = Floor(Damage x WoundedRatio)
+    //   CasualtyGain = Damage - WoundedGain   (never rounded on its own)
+    // So Damage = WoundedGain + CasualtyGain and manpower is conserved.
+    public static void SplitDamage(
+        int damage,
+        float woundedRatio,
+        out int woundedGain,
+        out int casualtyGain)
+    {
+        damage = Mathf.Max(0, damage);
+        woundedGain = Mathf.Clamp(Mathf.FloorToInt(damage * Mathf.Clamp01(woundedRatio)), 0, damage);
+        casualtyGain = damage - woundedGain;
+    }
+
     // 8.3: which side of the defender the attacker is on, from the angle
     // between the defender's facing and the direction to the attacker.
     public static AttackDirection GetAttackDirection(

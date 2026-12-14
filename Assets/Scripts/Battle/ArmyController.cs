@@ -44,7 +44,12 @@ public class ArmyController : MonoBehaviour
     public int BattleUnitId { get; private set; }
 
     public Vector3Int CurrentCell { get; private set; }
-    public int CurrentHP { get; private set; }
+    // Manpower (4.2): MaxHP = Healthy + Wounded + Casualty; CurrentHP = Healthy.
+    public UnitManpower Manpower { get; private set; }
+    public int CurrentHP => Manpower != null ? Manpower.Healthy : 0;
+    public int Healthy => CurrentHP;
+    public int Wounded => Manpower != null ? Manpower.Wounded : 0;
+    public int Casualty => Manpower != null ? Manpower.Casualty : 0;
 
     // Runtime stats: definition base values + level/skill/buff modifiers.
     public UnitStats Stats { get; private set; }
@@ -66,7 +71,9 @@ public class ArmyController : MonoBehaviour
     public IReadOnlyList<PassiveSkillRuntime> Skills => skillRuntimes;
     public UnitCommandController Commands => commands;
 
-    public int MaxHP => Stats != null ? Stats.GetInt(StatType.MaxHP) : 0;
+    public int MaxHP => Manpower != null
+        ? Manpower.Max
+        : Stats != null ? Stats.GetInt(StatType.MaxHP) : 0;
     public int AttackRange => Mathf.Max(1, Stats.GetInt(StatType.Range));
     public int SearchRange => Mathf.Max(0, Stats.GetInt(StatType.SearchRange));
     public float AttackInterval => CombatFormulas.AttackInterval(Stats.Get(StatType.Speed), config);
@@ -223,7 +230,7 @@ public class ArmyController : MonoBehaviour
             return;
         }
 
-        CurrentHP = MaxHP;
+        Manpower = new UnitManpower(Stats.GetInt(StatType.MaxHP));
 
         // Each unit class can have its own map sprite (e.g. Archer = triangle).
         if (definition.UnitSprite != null)
@@ -397,7 +404,7 @@ public class ArmyController : MonoBehaviour
             config
         );
 
-        // 3) HP scaling. Before M4, Healthy = CurrentHP.
+        // 3) HP scaling from Healthy manpower (5.1).
         float effectiveAttack = CombatFormulas.EffectiveAttack(
             Stats.Get(StatType.Attack),
             CurrentHP,
@@ -434,6 +441,9 @@ public class ArmyController : MonoBehaviour
         damage = Mathf.Min(damage, target.CurrentHP);
         bool targetSurvives = target.CurrentHP - damage > 0;
 
+        // 6.1 / 6.2: how this damage splits into Wounded and Casualty.
+        CombatFormulas.SplitDamage(damage, config.WoundedRatio, out int woundedGain, out int casualtyGain);
+
         // 10) Morale change (10.3 - 10.6). Charge replaces the normal loss
         // with ChargeShock and is consumed by this hit either way.
         int attackingUnits = CountUnitsActivelyAttacking(target);
@@ -462,7 +472,9 @@ public class ArmyController : MonoBehaviour
             CombatFormulas.GridDistance(CurrentCell, target.CurrentCell) <= 1,
             moraleLoss,
             isChargeAttack,
-            attackingUnits
+            attackingUnits,
+            woundedGain,
+            casualtyGain
         );
 
         // Damage record: side, attacker, target, damage and HP left.
@@ -471,7 +483,8 @@ public class ArmyController : MonoBehaviour
             $"{gameObject.name} hits {target.gameObject.name} " +
             $"for {damage} damage (ATK {effectiveAttack:0.#} x{attackModifier:0.##} " +
             $"x{facingMultiplier:0.##} vs DEF {effectiveDefense:0.#}). " +
-            $"{target.gameObject.name} HP: {target.CurrentHP - damage}/{target.MaxHP}"
+            $"{target.gameObject.name} Healthy {target.CurrentHP - damage}/{target.MaxHP} " +
+            $"(+{woundedGain} wounded, +{casualtyGain} casualty)"
         );
 
         if (targetSurvives)
@@ -578,7 +591,7 @@ public class ArmyController : MonoBehaviour
         if (CellReservationManager.Instance != null)
             CellReservationManager.Instance.ReleaseAll(this);
 
-        Debug.Log($"[ROUT] {gameObject.name} left the battlefield (survived, HP {CurrentHP}/{MaxHP})");
+        Debug.Log($"[ROUT] {gameObject.name} left the battlefield (survived, Healthy {CurrentHP}/{MaxHP})");
 
         LeftBattlefield?.Invoke(this);
 
@@ -601,15 +614,21 @@ public class ArmyController : MonoBehaviour
         if (!IsOnBattlefield)
             return;
 
-        damage = Mathf.Max(0, damage);
-
-        CurrentHP = Mathf.Max(0, CurrentHP - damage);
+        // 9) Healthy -> Wounded / Casualty (6.1 - 6.3). Manpower is conserved.
+        Manpower.ApplyDamage(
+            damage,
+            config.WoundedRatio,
+            out int appliedDamage,
+            out int woundedGain,
+            out int casualtyGain
+        );
 
         if (logDamage)
         {
             Debug.Log(
-                $"{gameObject.name} takes {damage} damage. " +
-                $"HP: {CurrentHP}/{MaxHP}"
+                $"{gameObject.name} takes {appliedDamage} damage " +
+                $"(+{woundedGain} wounded, +{casualtyGain} casualty). " +
+                $"Healthy: {CurrentHP}/{MaxHP}"
             );
         }
 

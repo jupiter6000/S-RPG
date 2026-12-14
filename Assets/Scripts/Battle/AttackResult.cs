@@ -28,6 +28,10 @@ public readonly struct AttackResult
     // Units actively attacking the target when the hit landed (Pressure, 10.4).
     public readonly int AttackingUnits;
 
+    // How the damage was split on the target (6.1). Used for Veteran EXP.
+    public readonly int WoundedGain;
+    public readonly int CasualtyGain;
+
     public AttackResult(
         ArmyController attacker,
         ArmyController target,
@@ -37,7 +41,9 @@ public readonly struct AttackResult
         bool isMelee,
         float moraleLoss,
         bool isChargeAttack,
-        int attackingUnits)
+        int attackingUnits,
+        int woundedGain,
+        int casualtyGain)
     {
         Attacker = attacker;
         Target = target;
@@ -48,5 +54,7 @@ public readonly struct AttackResult
         MoraleLoss = moraleLoss;
         IsChargeAttack = isChargeAttack;
         AttackingUnits = attackingUnits;
+        WoundedGain = woundedGain;
+        CasualtyGain = casualtyGain;
     }
 }
