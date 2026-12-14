@@ -10,6 +10,9 @@ public class ArmySpawner : MonoBehaviour
     {
         public UnitDefinition data;
         public Vector3Int cell;
+
+        [Tooltip("Veteran EXP this unit starts the battle with (12.4). No save game in Phase 1.")]
+        [Min(0)] public int startingExp;
     }
 
     [Header("References")]
@@ -17,6 +20,7 @@ public class ArmySpawner : MonoBehaviour
     [SerializeField] private ArmyController armyPrefab;
     [SerializeField] private BattleBalanceConfig balanceConfig;
     [SerializeField] private MoraleConfig moraleConfig;
+    [SerializeField] private VeteranConfig veteranConfig;
 
     [Header("Army Parents")]
     [SerializeField] private Transform playerArmyParent;
@@ -54,6 +58,7 @@ public class ArmySpawner : MonoBehaviour
             armyPrefab == null ||
             balanceConfig == null ||
             moraleConfig == null ||
+            veteranConfig == null ||
             parent == null)
         {
             Debug.LogError(
@@ -93,14 +98,15 @@ public class ArmySpawner : MonoBehaviour
                 faction,
                 spawn.cell,
                 gridManager,
-                balanceConfig,
-                moraleConfig,
+                new BattleRules(balanceConfig, moraleConfig, veteranConfig),
                 FacingTowardMapCenter(spawn.cell),
-                nextBattleUnitId++
+                nextBattleUnitId++,
+                spawn.startingExp
             );
 
             Debug.Log(
-                $"Spawned {army.name} at cell {spawn.cell}, facing {army.FacingDirection}"
+                $"Spawned {army.name} at cell {spawn.cell}, facing {army.FacingDirection}, " +
+                $"Level {army.Veteran?.Level} ({army.Veteran?.RankName}, {army.Veteran?.Exp} EXP)"
             );
         }
     }

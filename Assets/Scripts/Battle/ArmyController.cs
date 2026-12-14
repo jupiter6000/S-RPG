@@ -57,6 +57,9 @@ public class ArmyController : MonoBehaviour
     // Timed buffs/debuffs on this unit (e.g. Engaged).
     public TimedEffects Effects { get; private set; }
 
+    // Veteran EXP and level (12).
+    public UnitVeteran Veteran { get; private set; }
+
     // Runtime morale (10).
     public UnitMorale Morale { get; private set; }
     public MoraleState MoraleState => Morale != null ? Morale.State : MoraleState.Steady;
@@ -185,15 +188,16 @@ public class ArmyController : MonoBehaviour
         ArmyFaction faction,
         Vector3Int cell,
         GridManager manager,
-        BattleBalanceConfig balanceConfig,
-        MoraleConfig battleMoraleConfig,
+        BattleRules rules,
         GridDirection facing,
-        int battleUnitId)
+        int battleUnitId,
+        int startingExp)
     {
-        if (data == null || manager == null || balanceConfig == null || battleMoraleConfig == null)
+        if (data == null || manager == null || !rules.IsComplete)
         {
             Debug.LogError(
-                "Army initialization failed: Missing data, GridManager, BattleBalanceConfig or MoraleConfig."
+                "Army initialization failed: Missing data, GridManager or a rule config " +
+                "(BattleBalanceConfig, MoraleConfig, VeteranConfig)."
             );
             return;
         }
@@ -212,11 +216,18 @@ public class ArmyController : MonoBehaviour
         Effects.EffectExpired += OnEffectExpired;
         Faction = faction;
         gridManager = manager;
-        config = balanceConfig;
-        moraleConfig = battleMoraleConfig;
+        config = rules.Balance;
+        moraleConfig = rules.Morale;
         BattleUnitId = battleUnitId;
 
-        // Morale starts at MaxMorale = BaseMorale stat (veteran bonus later).
+        // Veteran level from starting EXP; its bonuses are stat modifiers
+        // (12.5, e.g. Veteran I: Max Morale +10), applied before Morale and
+        // Manpower read their stats.
+        Veteran = new UnitVeteran(rules.Veteran, startingExp);
+        Veteran.ApplyLevelBonuses(Stats);
+        AttackResolved += RecordInflictedForVeteran;
+
+        // Morale starts at MaxMorale = BaseMorale stat + veteran bonus (10.2).
         Morale = new UnitMorale(moraleConfig, Stats.Get(StatType.Morale));
         Morale.StateChanged += OnMoraleStateChanged;
         attackCooldown = 0f; // 7.2: the first attack is immediate.
@@ -549,6 +560,12 @@ public class ArmyController : MonoBehaviour
             multiplier *= skill.GetOutgoingDamageMultiplier(target);
 
         return multiplier;
+    }
+
+    // Enemy soldiers this unit wounded / made casualties (for battle EXP, 12.3).
+    private void RecordInflictedForVeteran(AttackResult result)
+    {
+        Veteran.RecordInflicted(result.WoundedGain, result.CasualtyGain);
     }
 
     // ==========================================
