@@ -3967,6 +3967,7 @@ GameObject:
   - component: {fileID: 738351170}
   - component: {fileID: 738351171}
   - component: {fileID: 738351172}
+  - component: {fileID: 738351173}
   m_Layer: 0
   m_Name: BattleManager
   m_TagString: Untagged
@@ -4274,20 +4275,26 @@ MonoBehaviour:
   armyPrefab: {fileID: 8479095961020082882, guid: 44e8b3c8801a0104a9f537bfc702d187, type: 3}
   balanceConfig: {fileID: 11400000, guid: 465cd926be6a46a09651c7eca926bf3c, type: 2}
   moraleConfig: {fileID: 11400000, guid: f17ad15b53be40279e74fe3de3317951, type: 2}
+  veteranConfig: {fileID: 11400000, guid: 4e72a153d17c48e38cfd67449b06cb3a, type: 2}
   playerArmyParent: {fileID: 132170587}
   enemyArmyParent: {fileID: 1047591819}
   playerSpawns:
   - data: {fileID: 11400000, guid: 615f66a1fd3117d43bccc5d9f555b141, type: 2}
     cell: {x: 2, y: 2, z: 0}
+    startingExp: 80
   - data: {fileID: 11400000, guid: d6aab31106d9467e86015b59e9c928ca, type: 2}
     cell: {x: 1, y: 3, z: 0}
+    startingExp: 0
   - data: {fileID: 11400000, guid: 9aa49abe01894436a13c83ba98382758, type: 2}
     cell: {x: 2, y: 5, z: 0}
+    startingExp: 0
   enemySpawns:
   - data: {fileID: 11400000, guid: 615f66a1fd3117d43bccc5d9f555b141, type: 2}
     cell: {x: 15, y: 9, z: 0}
+    startingExp: 0
   - data: {fileID: 11400000, guid: 615f66a1fd3117d43bccc5d9f555b141, type: 2}
     cell: {x: 15, y: 12, z: 0}
+    startingExp: 0
 --- !u!4 &1119100227
 Transform:
   m_ObjectHideFlags: 0
@@ -4779,3 +4786,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyAICommander
   aiFaction: 1
+--- !u!114 &738351173
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 738351159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c1eb70ba44924dcaa205b677bff5b355, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VeteranProgression
+  battleEnd: {fileID: 738351171}
+  veteranConfig: {fileID: 11400000, guid: 4e72a153d17c48e38cfd67449b06cb3a, type: 2}
