@@ -22,6 +22,7 @@ public class ArmyController : MonoBehaviour
 
     private SpriteRenderer spriteRenderer;
     private GridManager gridManager;
+    private CellReservationManager reservations;
     private BattleBalanceConfig config;
     private MoraleConfig moraleConfig;
     private UnitMover mover;
@@ -68,6 +69,7 @@ public class ArmyController : MonoBehaviour
     public BattleBalanceConfig Config => config;
     public MoraleConfig MoraleConfig => moraleConfig;
     public GridManager Grid => gridManager;
+    public CellReservationManager Reservations => reservations;
     public UnitMover Mover => mover;
 
     // Runtime state of this unit's passive skills (read-only, for presentation).
@@ -188,6 +190,7 @@ public class ArmyController : MonoBehaviour
         ArmyFaction faction,
         Vector3Int cell,
         GridManager manager,
+        CellReservationManager cellReservations,
         BattleRules rules,
         GridDirection facing,
         int battleUnitId,
@@ -202,10 +205,10 @@ public class ArmyController : MonoBehaviour
             return;
         }
 
-        if (CellReservationManager.Instance == null)
+        if (cellReservations == null)
         {
             Debug.LogError(
-                "Army initialization failed: CellReservationManager is missing from the scene."
+                "Army initialization failed: No CellReservationManager was passed in."
             );
             return;
         }
@@ -216,6 +219,7 @@ public class ArmyController : MonoBehaviour
         Effects.EffectExpired += OnEffectExpired;
         Faction = faction;
         gridManager = manager;
+        reservations = cellReservations;
         config = rules.Balance;
         moraleConfig = rules.Morale;
         BattleUnitId = battleUnitId;
@@ -235,7 +239,7 @@ public class ArmyController : MonoBehaviour
         CurrentCell = cell;
         FacingDirection = facing;
 
-        if (!CellReservationManager.Instance.RegisterArmy(this, CurrentCell))
+        if (!reservations.RegisterArmy(this, CurrentCell))
         {
             Debug.LogError($"{name} could not register its starting cell.");
             return;
@@ -605,8 +609,8 @@ public class ArmyController : MonoBehaviour
 
         RemoveSkillRuntimes();
 
-        if (CellReservationManager.Instance != null)
-            CellReservationManager.Instance.ReleaseAll(this);
+        if (reservations != null)
+            reservations.ReleaseAll(this);
 
         Debug.Log($"[ROUT] {gameObject.name} left the battlefield (survived, Healthy {CurrentHP}/{MaxHP})");
 
@@ -672,9 +676,9 @@ public class ArmyController : MonoBehaviour
 
         RemoveSkillRuntimes();
 
-        if (CellReservationManager.Instance != null)
+        if (reservations != null)
         {
-            CellReservationManager.Instance.ReleaseAll(this);
+            reservations.ReleaseAll(this);
         }
 
         Debug.Log($"{gameObject.name} has been defeated.");

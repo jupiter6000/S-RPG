@@ -4273,6 +4273,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ArmySpawner
   gridManager: {fileID: 1138003424}
+  cellReservations: {fileID: 961447524}
   armyPrefab: {fileID: 8479095961020082882, guid: 44e8b3c8801a0104a9f537bfc702d187, type: 3}
   balanceConfig: {fileID: 11400000, guid: 465cd926be6a46a09651c7eca926bf3c, type: 2}
   moraleConfig: {fileID: 11400000, guid: f17ad15b53be40279e74fe3de3317951, type: 2}

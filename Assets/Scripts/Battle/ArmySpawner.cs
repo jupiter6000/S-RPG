@@ -17,6 +17,7 @@ public class ArmySpawner : MonoBehaviour
 
     [Header("References")]
     [SerializeField] private GridManager gridManager;
+    [SerializeField] private CellReservationManager cellReservations;
     [SerializeField] private ArmyController armyPrefab;
     [SerializeField] private BattleBalanceConfig balanceConfig;
     [SerializeField] private MoraleConfig moraleConfig;
@@ -55,6 +56,7 @@ public class ArmySpawner : MonoBehaviour
         Transform parent)
     {
         if (gridManager == null ||
+            cellReservations == null ||
             armyPrefab == null ||
             balanceConfig == null ||
             moraleConfig == null ||
@@ -98,6 +100,7 @@ public class ArmySpawner : MonoBehaviour
                 faction,
                 spawn.cell,
                 gridManager,
+                cellReservations,
                 new BattleRules(balanceConfig, moraleConfig, veteranConfig),
                 FacingTowardMapCenter(spawn.cell),
                 nextBattleUnitId++,
