@@ -11,12 +11,11 @@ public enum BattleResult
     Defeat
 }
 
-// Watches both sides. When every Army of one side is defeated, the
-// battle ends: it is paused (locked), orders stop, and the result is shown.
-// The result screen is a simple placeholder until the M4 post-battle report.
+// Watches both sides (16.1). When one side has no combat-effective unit
+// left, the battle ends: it is paused (locked) and orders stop.
+// BattleResultScreen shows the result (16.2, 16.3).
 public class BattleEndController : MonoBehaviour
 {
-    [SerializeField] private bool showResultScreen = true;
 
     public static bool IsBattleOver { get; private set; }
 
@@ -33,8 +32,6 @@ public class BattleEndController : MonoBehaviour
     public IReadOnlyList<ArmyController> EnemyArmies => enemyArmies;
 
     private BattlePauseController pauseController;
-    private GUIStyle titleStyle;
-    private GUIStyle textStyle;
 
     // Reset static state even when domain reload is disabled.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -170,79 +167,5 @@ public class BattleEndController : MonoBehaviour
         }
 
         return count;
-    }
-
-    // ==========================================
-    // RESULT SCREEN (placeholder)
-    // ==========================================
-
-    private void OnGUI()
-    {
-        if (!showResultScreen || !IsBattleOver)
-            return;
-
-        if (titleStyle == null)
-        {
-            titleStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 48,
-                fontStyle = FontStyle.Bold
-            };
-
-            textStyle = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 20
-            };
-            textStyle.normal.textColor = Color.white;
-        }
-
-        titleStyle.normal.textColor = Result == BattleResult.Victory
-            ? new Color(1f, 0.85f, 0.2f)
-            : new Color(0.9f, 0.25f, 0.2f);
-
-        const float width = 420f;
-        const float height = 260f;
-
-        Rect panel = new Rect(
-            (Screen.width - width) * 0.5f,
-            (Screen.height - height) * 0.5f,
-            width,
-            height
-        );
-
-        // Dark background (drawn twice for more opacity).
-        GUI.Box(panel, GUIContent.none);
-        GUI.Box(panel, GUIContent.none);
-
-        float y = panel.y + 20f;
-
-        GUI.Label(
-            new Rect(panel.x, y, width, 60f),
-            Result == BattleResult.Victory ? "VICTORY" : "DEFEAT",
-            titleStyle
-        );
-        y += 75f;
-
-        GUI.Label(
-            new Rect(panel.x, y, width, 28f),
-            $"Your units remaining: {CountRemaining(playerArmies)} / {playerArmies.Count}",
-            textStyle
-        );
-        y += 30f;
-
-        GUI.Label(
-            new Rect(panel.x, y, width, 28f),
-            $"Enemy units remaining: {CountRemaining(enemyArmies)} / {enemyArmies.Count}",
-            textStyle
-        );
-        y += 50f;
-
-        if (GUI.Button(new Rect(panel.x + (width - 200f) * 0.5f, y, 200f, 40f),
-                "Restart"))
-        {
-            RestartBattle();
-        }
     }
 }
