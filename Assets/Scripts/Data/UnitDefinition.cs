@@ -61,6 +61,8 @@ public class UnitDefinition : ScriptableObject
 
     [Tooltip("TEST ONLY (not Phase 1 scope): 8-direction sprite animation. Leave empty for none.")]
     [SerializeField] private DirectionalSpriteAnimation testAnimation;
+    [Tooltip("TEST ONLY: plays once per attack; frame 0 is the fighting stance.")]
+    [SerializeField] private DirectionalSpriteAnimation testAttackAnimation;
 
     [Header("Base Stats")]
     [Tooltip("MaxHP: manpower (number of soldiers) at the start of the battle.")]
@@ -104,6 +106,7 @@ public class UnitDefinition : ScriptableObject
     public Sprite UnitSprite => unitSprite;
     public Sprite Portrait => portrait;
     public DirectionalSpriteAnimation TestAnimation => testAnimation;
+    public DirectionalSpriteAnimation TestAttackAnimation => testAttackAnimation;
 
     public int BaseHP => baseHP;
     public int BaseAttack => baseAttack;

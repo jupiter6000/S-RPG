@@ -235,7 +235,7 @@ public class ArmyController : MonoBehaviour
             if (!TryGetComponent(out UnitSpriteAnimator spriteAnimator))
                 spriteAnimator = gameObject.AddComponent<UnitSpriteAnimator>();
 
-            spriteAnimator.Setup(definition.TestAnimation);
+            spriteAnimator.Setup(definition.TestAnimation, definition.TestAttackAnimation);
         }
 
         transform.position = gridManager.CellToWorld(cell);

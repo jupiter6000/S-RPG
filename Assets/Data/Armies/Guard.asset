@@ -18,6 +18,7 @@ MonoBehaviour:
   unitSprite: {fileID: 0}
   portrait: {fileID: 0}
   testAnimation: {fileID: 11400000, guid: 0451038776d54ea4b00b763a2ed80ffb, type: 2}
+  testAttackAnimation: {fileID: 11400000, guid: b8c42a8be0434d59a110074698496948, type: 2}
   baseHP: 200
   baseAttack: 25
   baseDefense: 50
