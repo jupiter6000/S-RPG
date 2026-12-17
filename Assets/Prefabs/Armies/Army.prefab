@@ -281,6 +281,7 @@ GameObject:
   - component: {fileID: 8479095961020082882}
   - component: {fileID: 2802909677530672124}
   - component: {fileID: 5263814907761234517}
+  - component: {fileID: 6730215948305512741}
   m_Layer: 0
   m_Name: Army
   m_TagString: Untagged
@@ -431,3 +432,20 @@ MonoBehaviour:
   size: 0.45
   color: {r: 1, g: 1, b: 1, a: 0.9}
   sortingOffset: 1
+--- !u!114 &6730215948305512741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9100779700008577983}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba9bb3dcbcbc4ba9bd5aa153a644e5d6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SquadSpriteRenderer
+  layout: 0
+  rows: 3
+  columns: 3
+  soldierScale: 0.5
+  overlap: 0.5
