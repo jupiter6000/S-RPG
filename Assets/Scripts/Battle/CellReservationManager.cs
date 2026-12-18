@@ -1,32 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// Owns every tile's occupancy and reservations for one battle.
+// Not a singleton (21): ArmySpawner passes this instance to each unit
+// in ArmyController.Initialize.
 public class CellReservationManager : MonoBehaviour
 {
-    public static CellReservationManager Instance { get; private set; }
-
     // A cell is owned by exactly one Army, whether occupied or reserved.
     private readonly Dictionary<Vector3Int, ArmyController> cellOwners = new();
-
-    private void Awake()
-    {
-        if (Instance != null && Instance != this)
-        {
-            Debug.LogError("Multiple CellReservationManager instances found.");
-            Destroy(gameObject);
-            return;
-        }
-
-        Instance = this;
-    }
-
-    private void OnDestroy()
-    {
-        if (Instance == this)
-        {
-            Instance = null;
-        }
-    }
 
     // Register the cell initially occupied by an Army.
     public bool RegisterArmy(ArmyController army, Vector3Int cell)

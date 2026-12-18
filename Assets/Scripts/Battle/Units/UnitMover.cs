@@ -101,8 +101,8 @@ public class UnitMover : MonoBehaviour
         stopRequested = false;
         hasPendingDestination = false;
 
-        if (CellReservationManager.Instance != null)
-            CellReservationManager.Instance.ReleaseFutureReservations(unit);
+        if (unit.Reservations != null)
+            unit.Reservations.ReleaseFutureReservations(unit);
     }
 
     public List<Vector3Int> FindPathTo(Vector3Int targetCell)
@@ -153,14 +153,14 @@ public class UnitMover : MonoBehaviour
 
     private HashSet<Vector3Int> GetBlockedCells()
     {
-        return CellReservationManager.Instance != null
-            ? CellReservationManager.Instance.GetBlockedCells(unit)
+        return unit.Reservations != null
+            ? unit.Reservations.GetBlockedCells(unit)
             : new HashSet<Vector3Int>();
     }
 
     private IEnumerator MoveRoutine(List<Vector3Int> path)
     {
-        CellReservationManager reservations = CellReservationManager.Instance;
+        CellReservationManager reservations = unit.Reservations;
 
         if (reservations == null)
         {
