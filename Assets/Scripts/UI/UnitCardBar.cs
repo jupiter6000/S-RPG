@@ -55,7 +55,7 @@ public class UnitCardBar : MonoBehaviour
 
     private void Update()
     {
-        if (!numberKeysSelectCards)
+        if (!numberKeysSelectCards || BattlePauseController.IsInputBlocked)
             return;
 
         int count = Mathf.Min(cards.Count, 9);

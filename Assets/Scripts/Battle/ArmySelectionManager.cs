@@ -33,8 +33,9 @@ public class ArmySelectionManager : MonoBehaviour
 
     private void Update()
     {
-        // No orders once the battle has ended.
-        if (BattleEndController.IsBattleOver)
+        // No orders once the battle has ended, or while the Battle Menu
+        // (or later the Tutorial) is open (1.5 4.3.4).
+        if (BattleEndController.IsBattleOver || BattlePauseController.IsInputBlocked)
             return;
 
         // Left mouse button: Select Player Army.
@@ -132,7 +133,7 @@ public class ArmySelectionManager : MonoBehaviour
         if (army == null || !army.IsOnBattlefield)
             return;
 
-        if (BattleEndController.IsBattleOver)
+        if (BattleEndController.IsBattleOver || BattlePauseController.IsInputBlocked)
             return;
 
         if (army.Faction != ArmyFaction.Player)
