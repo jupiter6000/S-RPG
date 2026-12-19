@@ -32,15 +32,24 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     [SerializeField, Range(0f, 1f)] private float defeatedAlpha = 0.55f;
     [SerializeField] private string defeatedLabel = "Defeated";
 
-    [Header("Morale State Indicator (10.2, 14)")]
-    [Tooltip("Shaken: cracks drawn over the card.")]
+    [Header("Morale Presentation (1.5 5.3)")]
+    [Tooltip("Shaken: cracks over the portrait, under the name, HP and icons.")]
     [SerializeField] private Sprite crackSprite;
+    [Tooltip("Shaken: subtle looping animation (frames and timing).")]
+    [SerializeField] private UiOverlayAnimation shakenAnimation;
 
-    [Tooltip("Routed: white flag in the card's top-right corner.")]
+    [Tooltip("Routed: white flag in the center of the card.")]
     [SerializeField] private Sprite whiteFlagSprite;
+    [Tooltip("Routed: subtle white flag animation (frames and timing).")]
+    [SerializeField] private UiOverlayAnimation routedFlagAnimation;
 
-    [SerializeField] private float whiteFlagSize = 72f;
-    [SerializeField] private Vector2 whiteFlagOffset = new Vector2(-8f, -8f);
+    [SerializeField] private float whiteFlagSize = 120f;
+    [Tooltip("Offset from the card center.")]
+    [SerializeField] private Vector2 whiteFlagOffset = Vector2.zero;
+
+    [Header("Routed unit left the battlefield (1.5 5.3.4)")]
+    [Tooltip("Shown instead of the HP numbers. Card is grayed like an eliminated one.")]
+    [SerializeField] private string leftBattlefieldLabel = "Routed";
 
     [Header("Battle Status Indicator (1.5 4.2.3, wireframe CARD.STATUS_ICON)")]
     [Tooltip("Idle: hourglass.")]
@@ -69,6 +78,10 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
     public ArmyController Army => army;
     public bool IsDefeated => isDefeated;
+
+    // Eliminated and routed-then-left share the grayed-out look (5.3.4);
+    // the runtime outcomes stay separate (isDefeated / hasLeftBattlefield).
+    private bool IsGrayedOut => isDefeated || hasLeftBattlefield;
 
     private void Awake()
     {
@@ -203,6 +216,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     private void OnLeftBattlefield(ArmyController departedArmy)
     {
         hasLeftBattlefield = true;
+        RefreshHealth();
         RefreshState();
         RefreshStatusIcon();
         RefreshMoraleIndicator();
@@ -214,8 +228,10 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     {
         MoraleState state = army != null ? army.MoraleState : MoraleState.Steady;
 
-        bool showCracks = !isDefeated && state == MoraleState.Shaken;
-        bool showFlag = !isDefeated && state == MoraleState.Routed;
+        // 5.3.3 / 5.3.4: the flag shows while the routed unit is still on the
+        // battlefield; every temporary indicator hides once the card is grayed out.
+        bool showCracks = !IsGrayedOut && state == MoraleState.Shaken;
+        bool showFlag = !IsGrayedOut && state == MoraleState.Routed;
 
         if (showCracks && crackOverlay == null && crackSprite != null)
             crackOverlay = CreateCrackOverlay();
@@ -233,11 +249,23 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     private Image CreateCrackOverlay()
     {
         Image image = CreateImage("ShakenCracks", crackSprite);
+        image.preserveAspect = false;
+
+        // First child of the portrait: drawn over the portrait but under the
+        // name, HP panel and icons, so it never hides them (5.3.2).
+        if (portrait != null)
+        {
+            image.transform.SetParent(portrait.transform, false);
+            image.transform.SetAsFirstSibling();
+        }
+
         RectTransform rect = image.rectTransform;
         rect.anchorMin = Vector2.zero;
         rect.anchorMax = Vector2.one;
         rect.offsetMin = Vector2.zero;
         rect.offsetMax = Vector2.zero;
+
+        AddAnimation(image, shakenAnimation);
         return image;
     }
 
@@ -245,12 +273,23 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     {
         Image image = CreateImage("RoutedWhiteFlag", whiteFlagSprite);
         RectTransform rect = image.rectTransform;
-        rect.anchorMin = new Vector2(1f, 1f);
-        rect.anchorMax = new Vector2(1f, 1f);
-        rect.pivot = new Vector2(1f, 1f);
-        rect.anchoredPosition = whiteFlagOffset;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        // Pivot at the bottom of the pole, so a sway animation waves from there.
+        rect.pivot = new Vector2(0.5f, 0f);
+        rect.anchoredPosition = whiteFlagOffset + new Vector2(0f, -whiteFlagSize * 0.5f);
         rect.sizeDelta = new Vector2(whiteFlagSize, whiteFlagSize);
+
+        AddAnimation(image, routedFlagAnimation);
         return image;
+    }
+
+    private static void AddAnimation(Image image, UiOverlayAnimation animationData)
+    {
+        if (animationData == null)
+            return;
+
+        image.gameObject.AddComponent<UiOverlayAnimator>().Setup(animationData);
     }
 
     private Image CreateImage(string objectName, Sprite sprite)
@@ -333,28 +372,30 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         {
             hpText.text = isDefeated
                 ? defeatedLabel
-                : $"{army.Healthy}/{maxHP}";
+                : hasLeftBattlefield
+                    ? leftBattlefieldLabel
+                    : $"{army.Healthy}/{maxHP}";
         }
     }
 
     private void RefreshState()
     {
         bool isSelected =
-            !isDefeated &&
+            !IsGrayedOut &&
             army != null &&
             selection != null &&
             selection.SelectedArmy == army;
 
         if (background != null)
         {
-            background.color = isDefeated
+            background.color = IsGrayedOut
                 ? defeatedColor
                 : isSelected ? selectedColor : normalColor;
         }
 
         if (portrait != null)
         {
-            portrait.color = isDefeated
+            portrait.color = IsGrayedOut
                 ? new Color(
                     portraitBaseColor.r * 0.4f,
                     portraitBaseColor.g * 0.4f,
@@ -364,6 +405,6 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         }
 
         if (canvasGroup != null)
-            canvasGroup.alpha = isDefeated ? defeatedAlpha : 1f;
+            canvasGroup.alpha = IsGrayedOut ? defeatedAlpha : 1f;
     }
 }

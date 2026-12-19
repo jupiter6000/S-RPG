@@ -936,9 +936,12 @@ MonoBehaviour:
   defeatedAlpha: 0.55
   defeatedLabel: Defeated
   crackSprite: {fileID: 21300000, guid: d8cab32db7e640e7af2c796ca2cfaef2, type: 3}
+  shakenAnimation: {fileID: 11400000, guid: 8b10347ec3cf428cab25b0ef6745cecb, type: 2}
   whiteFlagSprite: {fileID: 21300000, guid: b9897e1cae534dd285d222ab3acd0c2d, type: 3}
-  whiteFlagSize: 72
-  whiteFlagOffset: {x: -8, y: -8}
+  routedFlagAnimation: {fileID: 11400000, guid: 774b90c784264f7eab865983591cdb1b, type: 2}
+  whiteFlagSize: 120
+  whiteFlagOffset: {x: 0, y: 0}
+  leftBattlefieldLabel: Routed
   idleIcon: {fileID: 21300000, guid: 78a900dac4d234282847836903532fe1, type: 3}
   fightingIcon: {fileID: 21300000, guid: 8ad21b95d259e4386a9f67895f714cad, type: 3}
   movingIcon: {fileID: 21300000, guid: cc8a694694fd348a49beea6dc5334310, type: 3}
