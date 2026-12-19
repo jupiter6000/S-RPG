@@ -37,8 +37,20 @@ public class SquadSpriteRenderer : MonoBehaviour
     [Tooltip("How much each soldier is covered by the one in front of / beside it (0.5 = 50%).")]
     [SerializeField, Range(0f, 0.9f)] private float overlap = 0.5f;
 
+    [Header("Squad border (visual only)")]
+    [Tooltip("Keep every soldier's feet inside the unit's tile diamond (plus the margin). " +
+             "If the formation is too big, the spacing tightens; soldiers keep their size.")]
+    [SerializeField] private bool keepInsideTile = true;
+    [Tooltip("Tile size in world units (Grid cell size).")]
+    [SerializeField] private Vector2 tileSize = new Vector2(1.5f, 0.75f);
+    [Tooltip("How far feet may go past the tile edge (0.1 = 10%).")]
+    [SerializeField, Range(0f, 1f)] private float overflowMargin = 0.1f;
+    [Tooltip("Where the feet are, in sprite pixels below the sprite's pivot (Guard frames: 30).")]
+    [SerializeField] private float feetPixelsBelowPivot = 30f;
+
     private SpriteRenderer body;
     private SpriteRenderer[] soldiers;
+    private Vector3[] feetPoints;
 
     private void Awake()
     {
@@ -93,6 +105,22 @@ public class SquadSpriteRenderer : MonoBehaviour
         Vector2 size = sprite != null ? (Vector2)sprite.bounds.size * soldierScale : Vector2.one * soldierScale;
         float step = 1f - overlap;
 
+        // Formation laid out by feet, centered on the unit (the tile center).
+        int count = rows * columns;
+        if (feetPoints == null || feetPoints.Length != count)
+            feetPoints = new Vector3[count];
+
+        for (int row = 0; row < rows; row++)
+            for (int column = 0; column < columns; column++)
+                feetPoints[row * columns + column] = GetOffset(row, column, size, step);
+
+        if (keepInsideTile)
+            FitInsideTile();
+
+        // From a soldier's feet up to its sprite pivot.
+        float pixelsPerUnit = sprite != null ? sprite.pixelsPerUnit : 100f;
+        Vector3 feetToPivot = new Vector3(0f, feetPixelsBelowPivot / pixelsPerUnit * soldierScale, 0f);
+
         for (int row = 0; row < rows; row++)
         {
             for (int column = 0; column < columns; column++)
@@ -112,7 +140,7 @@ public class SquadSpriteRenderer : MonoBehaviour
                 int depth = layout == SquadLayout.Isometric ? row + column : row;
                 soldier.sortingOrder = body.sortingOrder - depth;
 
-                soldier.transform.localPosition = GetOffset(row, column, size, step);
+                soldier.transform.localPosition = feetPoints[row * columns + column] + feetToPivot;
                 soldier.transform.localScale = new Vector3(soldierScale, soldierScale, 1f);
             }
         }
@@ -137,6 +165,58 @@ public class SquadSpriteRenderer : MonoBehaviour
             (column - centerColumn) * size.x * step,
             (row - centerRow) * size.y * step,
             0f);
+    }
+
+    // Shrinks the spacing (not the soldiers) until every foot is inside the
+    // tile diamond grown by the overflow margin: |x| / a + |y| / b <= 1.
+    private void FitInsideTile()
+    {
+        Vector2 half = GetBorderHalfExtentsLocal();
+        if (half.x <= 0f || half.y <= 0f)
+            return;
+
+        float worst = 0f;
+        foreach (Vector3 point in feetPoints)
+            worst = Mathf.Max(worst, Mathf.Abs(point.x) / half.x + Mathf.Abs(point.y) / half.y);
+
+        if (worst <= 1f)
+            return;
+
+        float fit = 1f / worst;
+        for (int i = 0; i < feetPoints.Length; i++)
+            feetPoints[i] *= fit;
+    }
+
+    // The border in this object's local space (the unit is scaled, the tile is not).
+    private Vector2 GetBorderHalfExtentsLocal()
+    {
+        Vector3 scale = transform.lossyScale;
+        if (Mathf.Approximately(scale.x, 0f) || Mathf.Approximately(scale.y, 0f))
+            return Vector2.zero;
+
+        Vector2 halfWorld = tileSize * (0.5f * (1f + overflowMargin));
+        return new Vector2(halfWorld.x / Mathf.Abs(scale.x), halfWorld.y / Mathf.Abs(scale.y));
+    }
+
+    // Scene view: the squad border (yellow) and the tile (gray), when selected.
+    private void OnDrawGizmosSelected()
+    {
+        Vector3 center = transform.position;
+        DrawDiamond(center, tileSize * 0.5f, new Color(0.6f, 0.6f, 0.6f, 0.8f));
+        DrawDiamond(center, tileSize * (0.5f * (1f + overflowMargin)), Color.yellow);
+    }
+
+    private static void DrawDiamond(Vector3 center, Vector2 half, Color color)
+    {
+        Gizmos.color = color;
+        Vector3 top = center + new Vector3(0f, half.y, 0f);
+        Vector3 right = center + new Vector3(half.x, 0f, 0f);
+        Vector3 bottom = center + new Vector3(0f, -half.y, 0f);
+        Vector3 left = center + new Vector3(-half.x, 0f, 0f);
+        Gizmos.DrawLine(top, right);
+        Gizmos.DrawLine(right, bottom);
+        Gizmos.DrawLine(bottom, left);
+        Gizmos.DrawLine(left, top);
     }
 
     private void DestroySoldiers()

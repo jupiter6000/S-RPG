@@ -449,3 +449,7 @@ MonoBehaviour:
   columns: 3
   soldierScale: 0.5
   overlap: 0.5
+  keepInsideTile: 1
+  tileSize: {x: 1.5, y: 0.75}
+  overflowMargin: 0.1
+  feetPixelsBelowPivot: 30
