@@ -3969,6 +3969,8 @@ GameObject:
   - component: {fileID: 738351172}
   - component: {fileID: 738351173}
   - component: {fileID: 738351174}
+  - component: {fileID: 738351175}
+  - component: {fileID: 738351176}
   m_Layer: 0
   m_Name: BattleManager
   m_TagString: Untagged
@@ -4815,3 +4817,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleResultScreen
   battleEnd: {fileID: 738351171}
   veteranProgression: {fileID: 738351173}
+--- !u!114 &738351175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 738351159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5820cb2fe8864a8da7159bad3ab251dd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SRPG::BattleHUD
+  battleMenu: {fileID: 738351176}
+--- !u!114 &738351176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 738351159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68972dd989a54798beb9c937d8aef1f0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SRPG::BattleMenu
+  battleEnd: {fileID: 738351171}

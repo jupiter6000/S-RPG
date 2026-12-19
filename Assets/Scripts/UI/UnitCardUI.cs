@@ -42,12 +42,18 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     [SerializeField] private float whiteFlagSize = 72f;
     [SerializeField] private Vector2 whiteFlagOffset = new Vector2(-8f, -8f);
 
-    [Header("Hold indicator (3.2)")]
-    [Tooltip("Optional. Created automatically in the card's top-left corner if empty.")]
-    [SerializeField] private TMP_Text holdIndicator;
-    [SerializeField] private string holdLabel = "H";
-    [SerializeField] private float holdFontSize = 48f;
-    [SerializeField] private Vector2 holdOffset = new Vector2(12f, -8f);
+    [Header("Battle Status Indicator (1.5 4.2.3, wireframe CARD.STATUS_ICON)")]
+    [Tooltip("Idle: hourglass.")]
+    [SerializeField] private Sprite idleIcon;
+    [Tooltip("Engaged and Attacking: crossed swords.")]
+    [SerializeField] private Sprite fightingIcon;
+    [Tooltip("Moving: a running figure.")]
+    [SerializeField] private Sprite movingIcon;
+    [Tooltip("Hold Position: a shield.")]
+    [SerializeField] private Sprite holdIcon;
+    [SerializeField] private float statusIconSize = 36f;
+    [Tooltip("From the card's top-right corner, in card pixels.")]
+    [SerializeField] private Vector2 statusIconOffset = new Vector2(-6f, -6f);
 
     private ArmyController army;
     private ArmySelectionManager selection;
@@ -59,6 +65,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     private bool hasLeftBattlefield;
     private Image crackOverlay;
     private Image whiteFlag;
+    private Image statusIcon;
 
     public ArmyController Army => army;
     public bool IsDefeated => isDefeated;
@@ -118,7 +125,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
         RefreshHealth();
         RefreshState();
-        RefreshHoldIndicator();
+        RefreshStatusIcon();
         RefreshMoraleIndicator();
     }
 
@@ -171,7 +178,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
         RefreshHealth();
         RefreshState();
-        RefreshHoldIndicator();
+        RefreshStatusIcon();
         RefreshMoraleIndicator();
     }
 
@@ -182,12 +189,13 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
     private void OnStateChanged(UnitCommandController unitCommands, UnitState state)
     {
-        RefreshHoldIndicator();
+        RefreshStatusIcon();
     }
 
     private void OnMoraleStateChanged(ArmyController changedArmy, MoraleState state)
     {
         RefreshMoraleIndicator();
+        RefreshStatusIcon();
     }
 
     // The routed unit escaped: the card keeps its white flag but the unit
@@ -196,7 +204,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     {
         hasLeftBattlefield = true;
         RefreshState();
-        RefreshHoldIndicator();
+        RefreshStatusIcon();
         RefreshMoraleIndicator();
     }
 
@@ -258,40 +266,55 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         return image;
     }
 
-    // Small "H" in the card's top-left corner while the unit is Holding.
-    private void RefreshHoldIndicator()
+    // One icon for the unit's operational state, top-right (1.5 4.2.3).
+    // Hidden when Routed (the white flag shows instead), eliminated or gone.
+    private void RefreshStatusIcon()
     {
-        bool holding = !isDefeated && !hasLeftBattlefield && army != null && army.State == UnitState.Holding;
+        Sprite sprite = GetStatusSprite();
 
-        if (holding && holdIndicator == null)
-            holdIndicator = CreateHoldIndicator();
+        if (sprite != null && statusIcon == null)
+            statusIcon = CreateStatusIcon();
 
-        if (holdIndicator != null)
-            holdIndicator.gameObject.SetActive(holding);
+        if (statusIcon == null)
+            return;
+
+        statusIcon.gameObject.SetActive(sprite != null);
+
+        if (sprite != null)
+            statusIcon.sprite = sprite;
     }
 
-    private TMP_Text CreateHoldIndicator()
+    private Sprite GetStatusSprite()
     {
-        GameObject labelObject = new GameObject("HoldIndicator", typeof(RectTransform));
-        labelObject.transform.SetParent(transform, false);
-        labelObject.transform.SetAsLastSibling();
+        if (army == null || isDefeated || hasLeftBattlefield || army.MoraleState == MoraleState.Routed)
+            return null;
 
-        RectTransform rect = (RectTransform)labelObject.transform;
-        rect.anchorMin = new Vector2(0f, 1f);
-        rect.anchorMax = new Vector2(0f, 1f);
-        rect.pivot = new Vector2(0f, 1f);
-        rect.anchoredPosition = holdOffset;
-        rect.sizeDelta = new Vector2(holdFontSize * 1.5f, holdFontSize * 1.5f);
+        return army.State switch
+        {
+            UnitState.Idle => idleIcon,
+            UnitState.Engaged => fightingIcon,
+            UnitState.Attacking => fightingIcon,
+            UnitState.Moving => movingIcon,
+            UnitState.Holding => holdIcon,
+            _ => null // Routed
+        };
+    }
 
-        TextMeshProUGUI label = labelObject.AddComponent<TextMeshProUGUI>();
-        label.text = holdLabel;
-        label.fontSize = holdFontSize;
-        label.fontStyle = FontStyles.Bold;
-        label.color = Color.white;
-        label.alignment = TextAlignmentOptions.TopLeft;
-        label.raycastTarget = false;
+    private Image CreateStatusIcon()
+    {
+        Image image = CreateImage("StatusIcon", null);
+        RectTransform rect = image.rectTransform;
+        rect.anchorMin = new Vector2(1f, 1f);
+        rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(1f, 1f);
+        rect.anchoredPosition = statusIconOffset;
+        rect.sizeDelta = new Vector2(statusIconSize, statusIconSize);
 
-        return label;
+        // White pictograms: a soft shadow keeps them readable on light portraits.
+        Shadow shadow = image.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.6f);
+        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+        return image;
     }
 
     // Current HP (= Healthy) and the Healthy | Wounded | Casualty bar (14).
