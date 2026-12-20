@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2358728696626565719}
   - component: {fileID: 1387010195568088798}
   - component: {fileID: 6199077637550581145}
+  - component: {fileID: 5518230471922081137}
   m_Layer: 0
   m_Name: UnitCard
   m_TagString: Untagged
@@ -189,8 +190,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 0, y: 12}
-  m_SizeDelta: {x: -20, y: 48}
+  m_AnchoredPosition: {x: 0, y: 13}
+  m_SizeDelta: {x: -20, y: 58}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!1 &2245917995920697483
 GameObject:
@@ -228,7 +229,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 20}
+  m_SizeDelta: {x: 0, y: 28}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &5276572018665656243
 CanvasRenderer:
@@ -302,8 +303,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 0, y: 20}
-  m_SizeDelta: {x: 0, y: 20}
+  m_AnchoredPosition: {x: 0, y: 28}
+  m_SizeDelta: {x: 0, y: 28}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &4243222138124291040
 CanvasRenderer:
@@ -948,3 +949,23 @@ MonoBehaviour:
   holdIcon: {fileID: 21300000, guid: bf07f41f0f1f54c629228542ec3e4c54, type: 3}
   statusIconSize: 36
   statusIconOffset: {x: -6, y: -6}
+--- !u!114 &5518230471922081137
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1126847926404610461}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca854671d5b34f54a42975ff1d62ca8d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SRPG::UnitCardFeedback
+  config: {fileID: 11400000, guid: bd92e4ad41e64d3b8dc7ce0897aa82fb, type: 2}
+  incomingGap: 6
+  skillIconSize: 48
+  skillIconOffset: {x: 9, y: 83}
+  stackFontSize: 22
+  notReadyTint: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
+  effectIconSize: 36
+  effectIconOffset: {x: -6, y: -45}
