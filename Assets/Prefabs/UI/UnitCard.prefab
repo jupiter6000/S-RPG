@@ -965,7 +965,10 @@ MonoBehaviour:
   incomingGap: 6
   skillIconSize: 48
   skillIconOffset: {x: 9, y: 83}
-  stackFontSize: 22
+  stackFontSize: 26
+  stackColor: {r: 1, g: 0.92, b: 0.23, a: 1}
+  stackOutlineColor: {r: 0, g: 0, b: 0, a: 1}
+  stackOutlineWidth: 0.3
   notReadyTint: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
   effectIconSize: 36
   effectIconOffset: {x: -6, y: -45}

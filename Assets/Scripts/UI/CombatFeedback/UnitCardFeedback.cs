@@ -22,7 +22,12 @@ public class UnitCardFeedback : MonoBehaviour
     [SerializeField] private float skillIconSize = 48f;
     [Tooltip("From the card's bottom-left corner, in card pixels.")]
     [SerializeField] private Vector2 skillIconOffset = new(9f, 83f);
-    [SerializeField] private float stackFontSize = 22f;
+    [SerializeField] private float stackFontSize = 26f;
+    [Tooltip("Focus Fire stack number color.")]
+    [SerializeField] private Color stackColor = new(1f, 0.92f, 0.23f, 1f);
+    [Tooltip("Dark outline around the stack number, so it reads on any icon.")]
+    [SerializeField] private Color stackOutlineColor = new(0f, 0f, 0f, 1f);
+    [SerializeField, Range(0f, 0.5f)] private float stackOutlineWidth = 0.3f;
     [Tooltip("Charge not ready: grayed out at 50% alpha.")]
     [SerializeField] private Color notReadyTint = new(0.5f, 0.5f, 0.5f, 0.5f);
 
@@ -309,8 +314,15 @@ public class UnitCardFeedback : MonoBehaviour
             new Vector2(skillIconSize, skillIconSize));
 
         stackText = RuntimeUi.CreateText("Stacks", skillIcon.transform, "", stackFontSize,
-            Color.white, FontStyles.Bold);
+            stackColor, FontStyles.Bold);
         RuntimeUi.Stretch(stackText.rectTransform);
+
+        // Per-text material instance (TMP creates it); one per card.
+        if (stackOutlineWidth > 0f)
+        {
+            stackText.outlineWidth = stackOutlineWidth;
+            stackText.outlineColor = stackOutlineColor;
+        }
         stackText.gameObject.SetActive(false);
     }
 
