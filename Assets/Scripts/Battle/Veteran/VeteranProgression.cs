@@ -35,6 +35,7 @@ public class VeteranProgression : MonoBehaviour
     private readonly List<Result> results = new();
 
     public IReadOnlyList<Result> Results => results;
+    public VeteranConfig Config => veteranConfig;
 
     // VeteranLevelUpEvent (17.5): (unit, old level, new level).
     public event Action<ArmyController, int, int> VeteranLevelUp;

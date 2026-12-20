@@ -31,6 +31,11 @@ public class UnitCardFeedback : MonoBehaviour
     [Tooltip("Charge not ready: grayed out at 50% alpha.")]
     [SerializeField] private Color notReadyTint = new(0.5f, 0.5f, 0.5f, 0.5f);
 
+    [Header("Veteran rank (1.5 7.2, wireframe CARD.VET_RANK)")]
+    [SerializeField] private float rankBadgeSize = 36f;
+    [Tooltip("From the card's top-left corner, in card pixels.")]
+    [SerializeField] private Vector2 rankBadgeOffset = new(6f, -6f);
+
     [Header("Effect icon (wireframe CARD.EFFECT_ICON, under the status icon)")]
     [SerializeField] private float effectIconSize = 36f;
     [Tooltip("From the card's top-right corner, in card pixels.")]
@@ -55,6 +60,7 @@ public class UnitCardFeedback : MonoBehaviour
     private int shownChargeReady = -1;
 
     private Image effectIcon;
+    private VeteranRankBadge rankBadge;
     private readonly List<PassiveSkillDefinition> activeEffects = new();
 
     private bool grayedOut;
@@ -84,6 +90,7 @@ public class UnitCardFeedback : MonoBehaviour
 
         SetupSkillSlot();
         RefreshEffectIcon();
+        RefreshRank();
     }
 
     public void Unbind()
@@ -137,6 +144,26 @@ public class UnitCardFeedback : MonoBehaviour
         UpdateIncoming(deltaTime);
         UpdateFlash(deltaTime);
         UpdateSkillState();
+        RefreshRank();
+    }
+
+    // ---- Veteran rank (7.2) ----------------------------------------------
+
+    // Polled (an int compare): the level only changes when EXP is awarded at
+    // the end of the battle, and the badge must update then.
+    private void RefreshRank()
+    {
+        if (army == null || army.Veteran == null)
+            return;
+
+        if (rankBadge == null)
+        {
+            rankBadge = new VeteranRankBadge(transform, rankBadgeSize);
+            RuntimeUi.Place(rankBadge.Rect, new Vector2(0f, 1f), rankBadgeOffset,
+                new Vector2(rankBadgeSize, rankBadgeSize));
+        }
+
+        rankBadge.SetLevel(army.Veteran.Level);
     }
 
     // ---- Incoming damage (6.3, 6.4) -------------------------------------
