@@ -28,4 +28,16 @@ public static class HudFormulas
         playerRatio = (float)player / total;
         enemyRatio = (float)enemy / total;
     }
+
+    // Smooth transition toward a target (HP bars, 1.5 6.2): covers about 99%
+    // of the remaining distance in `duration` seconds and snaps at the end.
+    // Retargeting mid-way just continues from the current value.
+    public static float Approach(float current, float target, float deltaTime, float duration)
+    {
+        if (duration <= 0f || deltaTime <= 0f)
+            return deltaTime > 0f ? target : current;
+
+        float next = target + (current - target) * Mathf.Exp(-4.6f * deltaTime / duration);
+        return Mathf.Abs(next - target) < 0.001f ? target : next;
+    }
 }

@@ -53,19 +53,63 @@ public class ManpowerBarView
         woundedFill.transform.SetSiblingIndex(healthyIndex + 1);
     }
 
+    private float targetHealthy;
+    private float targetHealthyAndWounded;
+    private float shownHealthy;
+    private float shownHealthyAndWounded;
+    private bool hasValue;
+
+    // Sets the bar to these values at once (no transition).
     public void Refresh(int healthy, int wounded, int casualty, int max)
+    {
+        SetTarget(healthy, wounded, casualty, max, instant: true);
+    }
+
+    // Sets the values the bar moves toward (1.5 6.2 / 6.3). The gameplay values
+    // are already final; only the picture catches up. A new target during a
+    // transition just retargets it, without restarting.
+    public void SetTarget(int healthy, int wounded, int casualty, int max, bool instant = false)
+    {
+        targetHealthy = max > 0 ? Mathf.Clamp01((float)healthy / max) : 0f;
+        targetHealthyAndWounded = max > 0 ? Mathf.Clamp01((float)(healthy + wounded) / max) : 0f;
+
+        if (casualtyFill != null)
+            casualtyFill.fillAmount = max > 0 ? 1f : 0f;
+
+        if (instant || !hasValue)
+        {
+            shownHealthy = targetHealthy;
+            shownHealthyAndWounded = targetHealthyAndWounded;
+            hasValue = true;
+        }
+
+        Apply();
+    }
+
+    // Moves the visible segments toward the target. All three segments move
+    // together: Healthy shrinks while Wounded and Casualty grow.
+    public void Tick(float deltaTime, float duration)
+    {
+        if (!hasValue)
+            return;
+
+        if (Mathf.Approximately(shownHealthy, targetHealthy) &&
+            Mathf.Approximately(shownHealthyAndWounded, targetHealthyAndWounded))
+            return;
+
+        shownHealthy = HudFormulas.Approach(shownHealthy, targetHealthy, deltaTime, duration);
+        shownHealthyAndWounded = HudFormulas.Approach(shownHealthyAndWounded, targetHealthyAndWounded, deltaTime, duration);
+        Apply();
+    }
+
+    private void Apply()
     {
         if (healthyFill == null)
             return;
 
-        float healthyRatio = max > 0 ? Mathf.Clamp01((float)healthy / max) : 0f;
-        float healthyAndWoundedRatio = max > 0 ? Mathf.Clamp01((float)(healthy + wounded) / max) : 0f;
-
-        healthyFill.fillAmount = healthyRatio;
-        healthyFill.color = Color.Lerp(colors.healthyLow, colors.healthyFull, healthyRatio);
-
-        woundedFill.fillAmount = healthyAndWoundedRatio;
-        casualtyFill.fillAmount = max > 0 ? 1f : 0f;
+        healthyFill.fillAmount = shownHealthy;
+        healthyFill.color = Color.Lerp(colors.healthyLow, colors.healthyFull, shownHealthy);
+        woundedFill.fillAmount = shownHealthyAndWounded;
     }
 
     private Image CreateLayer(string layerName, Color color)

@@ -3971,6 +3971,7 @@ GameObject:
   - component: {fileID: 738351174}
   - component: {fileID: 738351175}
   - component: {fileID: 738351176}
+  - component: {fileID: 738351177}
   m_Layer: 0
   m_Name: BattleManager
   m_TagString: Untagged
@@ -4843,3 +4844,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: SRPG::BattleMenu
   battleEnd: {fileID: 738351171}
+--- !u!114 &738351177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 738351159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0eede5b74e14e0ba3e3ad7d5153bf57, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SRPG::CombatFeedbackPresenter
+  config: {fileID: 11400000, guid: bd92e4ad41e64d3b8dc7ce0897aa82fb, type: 2}
+  selection: {fileID: 738351160}
+  canvasSortingOrder: 15
+  initialPoolSize: 12

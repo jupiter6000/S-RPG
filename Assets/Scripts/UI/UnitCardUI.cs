@@ -71,6 +71,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     private int maxHP;
     private bool isDefeated;
     private ManpowerBarView hpBar;
+    private UnitCardFeedback feedback;
     private bool hasLeftBattlefield;
     private Image crackOverlay;
     private Image whiteFlag;
@@ -88,10 +89,15 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         if (!TryGetComponent(out canvasGroup))
             canvasGroup = gameObject.AddComponent<CanvasGroup>();
 
+        // Incoming damage, card flash, skill slot and effect icon (1.5 6.3 - 6.5).
+        if (!TryGetComponent(out feedback))
+            feedback = gameObject.AddComponent<UnitCardFeedback>();
+
         if (portrait != null)
             portraitBaseColor = portrait.color;
 
-        // Skills are out of scope for Phase 1: keep the slots as a hidden placeholder.
+        // The old Phase 1 skill slots stay hidden; UnitCardFeedback draws the
+        // single passive skill slot from the wireframe (CARD.SKILL_ICON).
         if (skillPanel != null)
             skillPanel.SetActive(false);
     }
@@ -136,10 +142,23 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         if (selection != null)
             selection.SelectionChanged += OnSelectionChanged;
 
-        RefreshHealth();
+        if (feedback != null)
+        {
+            feedback.Bind(army, hpText, portrait);
+            feedback.SetGrayedOut(IsGrayedOut);
+        }
+
+        RefreshHealth(instant: true);
         RefreshState();
         RefreshStatusIcon();
         RefreshMoraleIndicator();
+    }
+
+    // HP bar transition toward the latest values (1.5 6.3), in game time.
+    private void Update()
+    {
+        if (hpBar != null && feedback != null)
+            hpBar.Tick(Time.deltaTime, feedback.HpBarTransitionDuration);
     }
 
     // Select this card's Army. Returns false if it can't be selected.
@@ -175,6 +194,9 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
         if (!ReferenceEquals(selection, null))
             selection.SelectionChanged -= OnSelectionChanged;
+
+        if (feedback != null)
+            feedback.Unbind();
     }
 
     private void OnHealthChanged(ArmyController changedArmy)
@@ -185,6 +207,9 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     private void OnDefeated(ArmyController defeatedArmy)
     {
         isDefeated = true;
+
+        if (feedback != null)
+            feedback.SetGrayedOut(true);
 
         defeatedArmy.HealthChanged -= OnHealthChanged;
         defeatedArmy.Defeated -= OnDefeated;
@@ -216,6 +241,9 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     private void OnLeftBattlefield(ArmyController departedArmy)
     {
         hasLeftBattlefield = true;
+
+        if (feedback != null)
+            feedback.SetGrayedOut(true);
         RefreshHealth();
         RefreshState();
         RefreshStatusIcon();
@@ -357,7 +385,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     }
 
     // Current HP (= Healthy) and the Healthy | Wounded | Casualty bar (14).
-    private void RefreshHealth()
+    private void RefreshHealth(bool instant = false)
     {
         if (army == null)
             return;
@@ -365,8 +393,9 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         if (hpBar == null && hpFill != null)
             hpBar = new ManpowerBarView(hpFill, hpBarColors);
 
+        // The bar eases toward the new values; the gameplay values are already final.
         if (hpBar != null)
-            hpBar.Refresh(army.Healthy, army.Wounded, army.Casualty, maxHP);
+            hpBar.SetTarget(army.Healthy, army.Wounded, army.Casualty, maxHP, instant);
 
         if (hpText != null)
         {
@@ -374,7 +403,7 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
                 ? defeatedLabel
                 : hasLeftBattlefield
                     ? leftBattlefieldLabel
-                    : $"{army.Healthy}/{maxHP}";
+                    : army.Healthy.ToString(); // Healthy only (1.5 6.3)
         }
     }
 

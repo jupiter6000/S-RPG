@@ -268,6 +268,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ArmyHealthBar
   army: {fileID: 8479095961020082882}
   fillImage: {fileID: 6480647076916736528}
+  feedbackConfig: {fileID: 11400000, guid: bd92e4ad41e64d3b8dc7ce0897aa82fb, type: 2}
 --- !u!1 &9100779700008577983
 GameObject:
   m_ObjectHideFlags: 0

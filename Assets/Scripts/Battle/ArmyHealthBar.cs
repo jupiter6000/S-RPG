@@ -19,6 +19,9 @@ public class ArmyHealthBar : MonoBehaviour
 
     [SerializeField] private ManpowerBarColors colors = ManpowerBarColors.Default;
 
+    [Tooltip("HP bar transition timing (1.5 6.2). Without it the bar changes instantly.")]
+    [SerializeField] private CombatFeedbackConfig feedbackConfig;
+
     [Header("Enemy Morale Indicator (1.5 5.4)")]
     [SerializeField] private bool showEnemyMorale = true;
     [Tooltip("Diameter in HP bar canvas units (the bar is 12 high).")]
@@ -57,7 +60,9 @@ public class ArmyHealthBar : MonoBehaviour
         if (army == null || view == null || army.MaxHP <= 0)
             return;
 
-        view.Refresh(army.Healthy, army.Wounded, army.Casualty, army.MaxHP);
+        // Gameplay values are final at once; the bar eases toward them (6.2).
+        view.SetTarget(army.Healthy, army.Wounded, army.Casualty, army.MaxHP);
+        view.Tick(Time.deltaTime, feedbackConfig != null ? feedbackConfig.HpBarTransitionDuration : 0f);
 
         // The faction is only known after the unit is initialized.
         if (!moraleChecked)

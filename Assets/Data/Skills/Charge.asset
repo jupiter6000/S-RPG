@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ChargeDefinition
   skillName: Charge
   description: Builds up automatically over 5 seconds, moving or standing still. Attacking resets the buildup to 0. When fully charged, the next successful attack causes ChargeShock morale loss (5 front, 7 flank, 10 rear) and uses up the charge.
+  icon: {fileID: 21300000, guid: f01d661fe4334474ab1c79e3817558c9, type: 3}
   buildupSeconds: 5
   chargeShockFront: 5
   chargeShockFlank: 7
