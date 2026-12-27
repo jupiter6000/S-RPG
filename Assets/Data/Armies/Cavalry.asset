@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnitDefinition
   unitId: 3
   unitName: Cavalry
+  testAnimation: {fileID: 11400000, guid: 0238d89cd84e438381d9c4195b0335df, type: 2}
   unitClass: 2
   unitSprite: {fileID: 21300000, guid: 26924df4721d462f8dcb8dd858f04251, type: 3}
   portrait: {fileID: 0}
