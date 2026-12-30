@@ -265,7 +265,29 @@ public class ArmyController : MonoBehaviour
 
         CreateSkillRuntimes();
 
-        AnyArmyInitialized?.Invoke(this);
+        RaiseAnyArmyInitialized(this);
+    }
+
+    // Each listener runs on its own: an error in one (e.g. a UI card) is
+    // logged and must not stop the others, or the spawner, which would
+    // otherwise leave the battlefield with only the first unit.
+    private static void RaiseAnyArmyInitialized(ArmyController army)
+    {
+        Action<ArmyController> handlers = AnyArmyInitialized;
+        if (handlers == null)
+            return;
+
+        foreach (Delegate handler in handlers.GetInvocationList())
+        {
+            try
+            {
+                ((Action<ArmyController>)handler)(army);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+        }
     }
 
     // ==========================================

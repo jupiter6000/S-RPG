@@ -375,7 +375,9 @@ public class UnitCardFeedback : MonoBehaviour
         commandArea.pivot = new Vector2(0.5f, 0f);
         commandArea.anchoredPosition = new Vector2(0f, commandAreaGap);
         commandArea.sizeDelta = commandAreaSize;
-        commandArea.gameObject.SetActive(commandAreaVisible);
+        // Stays active while CreateSkillSlot builds its contents: TextMeshPro only
+        // sets itself up (font, material) on an active object, and the stack
+        // text's outline needs that. CreateSkillSlot hides it afterwards.
     }
 
     public void SetCommandAreaVisible(bool visible)
@@ -418,6 +420,9 @@ public class UnitCardFeedback : MonoBehaviour
             stackText.outlineColor = stackOutlineColor;
         }
         stackText.gameObject.SetActive(false);
+
+        // Hidden until the card is selected.
+        commandArea.gameObject.SetActive(commandAreaVisible);
     }
 
     // Polled: the skill runtimes have no events. Only touches the UI on change.
