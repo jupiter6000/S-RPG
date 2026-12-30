@@ -270,8 +270,11 @@ public class UnitCardFeedback : MonoBehaviour
             text.font = healthyText.font;
 
         // Readable over the bar and the portrait.
-        text.outlineWidth = 0.25f;
-        text.outlineColor = new Color32(0, 0, 0, 255);
+        if (text.fontSharedMaterial != null)
+        {
+            text.outlineWidth = 0.25f;
+            text.outlineColor = new Color32(0, 0, 0, 255);
+        }
 
         RectTransform rect = text.rectTransform;
         rect.anchorMin = source.anchorMin;
@@ -375,7 +378,9 @@ public class UnitCardFeedback : MonoBehaviour
         commandArea.pivot = new Vector2(0.5f, 0f);
         commandArea.anchoredPosition = new Vector2(0f, commandAreaGap);
         commandArea.sizeDelta = commandAreaSize;
-        commandArea.gameObject.SetActive(commandAreaVisible);
+        // Stays active while CreateSkillSlot builds its contents: TextMeshPro only
+        // sets itself up (font, material) on an active object, and the stack
+        // text's outline needs that. CreateSkillSlot hides it afterwards.
     }
 
     public void SetCommandAreaVisible(bool visible)
@@ -412,12 +417,15 @@ public class UnitCardFeedback : MonoBehaviour
         RuntimeUi.Stretch(stackText.rectTransform);
 
         // Per-text material instance (TMP creates it); one per card.
-        if (stackOutlineWidth > 0f)
+        if (stackOutlineWidth > 0f && stackText.fontSharedMaterial != null)
         {
             stackText.outlineWidth = stackOutlineWidth;
             stackText.outlineColor = stackOutlineColor;
         }
         stackText.gameObject.SetActive(false);
+
+        // Hidden until the card is selected.
+        commandArea.gameObject.SetActive(commandAreaVisible);
     }
 
     // Polled: the skill runtimes have no events. Only touches the UI on change.
