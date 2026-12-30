@@ -237,20 +237,20 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
         RefreshMoraleIndicator();
     }
 
-    // HP bar transition toward the latest values (1.5 6.3), in game time.
     private void Start()
     {
         // The Healthy number sits on the colored bar: a dark outline keeps it
         // readable. Set here, not in Awake, so the text's own Awake (which
         // loads its font and material) has surely run.
         // (TMP gives this text its own material instance; one per card.)
-        if (hpText != null)
+        if (hpText != null && hpText.fontSharedMaterial != null)
         {
             hpText.outlineWidth = 0.25f;
             hpText.outlineColor = new Color32(0, 0, 0, 255);
         }
     }
 
+    // HP bar transition toward the latest values (1.5 6.3), in game time.
     private void Update()
     {
         if (hpBar != null && feedback != null)

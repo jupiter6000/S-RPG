@@ -270,8 +270,11 @@ public class UnitCardFeedback : MonoBehaviour
             text.font = healthyText.font;
 
         // Readable over the bar and the portrait.
-        text.outlineWidth = 0.25f;
-        text.outlineColor = new Color32(0, 0, 0, 255);
+        if (text.fontSharedMaterial != null)
+        {
+            text.outlineWidth = 0.25f;
+            text.outlineColor = new Color32(0, 0, 0, 255);
+        }
 
         RectTransform rect = text.rectTransform;
         rect.anchorMin = source.anchorMin;
@@ -414,7 +417,7 @@ public class UnitCardFeedback : MonoBehaviour
         RuntimeUi.Stretch(stackText.rectTransform);
 
         // Per-text material instance (TMP creates it); one per card.
-        if (stackOutlineWidth > 0f)
+        if (stackOutlineWidth > 0f && stackText.fontSharedMaterial != null)
         {
             stackText.outlineWidth = stackOutlineWidth;
             stackText.outlineColor = stackOutlineColor;
