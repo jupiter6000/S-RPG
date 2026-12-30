@@ -59,6 +59,9 @@ public class ManpowerBarView
     private float shownHealthyAndWounded;
     private bool hasValue;
 
+    // The Healthy share currently drawn (0-1), including the transition.
+    public float ShownHealthyRatio => shownHealthy;
+
     // Sets the bar to these values at once (no transition).
     public void Refresh(int healthy, int wounded, int casualty, int max)
     {

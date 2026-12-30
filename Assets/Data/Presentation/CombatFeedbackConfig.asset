@@ -38,6 +38,8 @@ MonoBehaviour:
   aggregationTimeout: 0.5
   incomingFadeOut: 0.2
   incomingColor: {r: 0.83, g: 0.18, b: 0.18, a: 1}
+  incomingFloatDistance: 18
+  incomingFloatDuration: 0.5
   frontFlash: {r: 1, g: 1, b: 1, a: 0.35}
   flankFlash: {r: 1, g: 0.55, b: 0.55, a: 0.45}
   rearFlash: {r: 0.9, g: 0.1, b: 0.1, a: 0.55}

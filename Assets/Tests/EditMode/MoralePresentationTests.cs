@@ -26,15 +26,36 @@ namespace SRPG.Tests
             Assert.GreaterOrEqual(shaken.PulsePeriod, 1f, "Should not flash quickly");
         }
 
-        // 5.3.3: subtle white flag animation, no excessive movement.
+        // Unit Card Overhaul Addendum: the white flag's opacity goes 30% -> 100%,
+        // looping every 3 seconds; no movement.
         [Test]
-        public void RoutedFlag_SwaysGently()
+        public void RoutedFlag_PulsesEveryThreeSeconds()
         {
             UiOverlayAnimation flag = Load("RoutedWhiteFlag");
 
             Assert.GreaterOrEqual(flag.FrameCount, 1);
-            Assert.IsTrue(flag.Sway);
-            Assert.LessOrEqual(flag.SwayDegrees, 15f, "Should not move excessively");
+            Assert.IsTrue(flag.PulseOpacity);
+            Assert.AreEqual(0.3f, flag.MinOpacity, 0.001f);
+            Assert.AreEqual(1f, flag.MaxOpacity, 0.001f);
+            Assert.AreEqual(3f, flag.PulsePeriod, 0.001f);
+            Assert.IsFalse(flag.Sway);
+        }
+
+        // Overhaul: pentagon frame + one rank icon per Veteran Level 2-6; nothing for Recruits.
+        [Test]
+        public void VeteranRankArt_HasFrameAndIcons()
+        {
+            const string path = "Assets/Data/Presentation/VeteranRankArt.asset";
+            VeteranRankArt art = AssetDatabase.LoadAssetAtPath<VeteranRankArt>(path);
+            Assert.IsNotNull(art, $"Missing asset: {path}");
+
+            Assert.IsNotNull(art.Frame);
+            Assert.IsNull(art.GetIcon(1), "Recruits show no rank");
+
+            for (int level = 2; level <= 6; level++)
+                Assert.IsNotNull(art.GetIcon(level), $"Level {level}");
+
+            Assert.AreNotSame(art.GetIcon(2), art.GetIcon(6));
         }
 
         [Test]

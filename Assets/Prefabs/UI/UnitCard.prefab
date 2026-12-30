@@ -139,7 +139,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
-  m_Color: {r: 0.35370463, g: 0.3962264, b: 0.34950158, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -190,8 +190,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 0, y: 13}
-  m_SizeDelta: {x: -20, y: 58}
+  m_AnchoredPosition: {x: -4.5, y: 41}
+  m_SizeDelta: {x: -77, y: 32}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!1 &2245917995920697483
 GameObject:
@@ -229,7 +229,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 28}
+  m_SizeDelta: {x: 0, y: 32}
   m_Pivot: {x: 0, y: 0}
 --- !u!222 &5276572018665656243
 CanvasRenderer:
@@ -303,8 +303,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 0, y: 28}
-  m_SizeDelta: {x: 0, y: 28}
+  m_AnchoredPosition: {x: 0, y: 32}
+  m_SizeDelta: {x: 0, y: 32}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &4243222138124291040
 CanvasRenderer:
@@ -376,11 +376,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 964186096263678574}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 25}
-  m_Pivot: {x: 0.5, y: 1}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1572597238169086909
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -436,8 +436,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 16
-  m_fontSizeBase: 16
+  m_fontSize: 20
+  m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -936,19 +936,28 @@ MonoBehaviour:
     casualty: {r: 0, g: 0, b: 0, a: 1}
   defeatedAlpha: 0.55
   defeatedLabel: Defeated
-  crackSprite: {fileID: 21300000, guid: d8cab32db7e640e7af2c796ca2cfaef2, type: 3}
+  crackSprite: {fileID: 21300000, guid: e668af8e2b29ba94dbaea991bace406c, type: 3}
   shakenAnimation: {fileID: 11400000, guid: 8b10347ec3cf428cab25b0ef6745cecb, type: 2}
-  whiteFlagSprite: {fileID: 21300000, guid: b9897e1cae534dd285d222ab3acd0c2d, type: 3}
+  whiteFlagSprite: {fileID: 21300000, guid: b54a246a8bae3c54b93ec14d2870a429, type: 3}
   routedFlagAnimation: {fileID: 11400000, guid: 774b90c784264f7eab865983591cdb1b, type: 2}
-  whiteFlagSize: 120
+  whiteFlagSize: 64
   whiteFlagOffset: {x: 0, y: 0}
   leftBattlefieldLabel: Routed
+  showUnitName: 0
+  frameSprite: {fileID: 21300000, guid: 97508f4c6cbf22e40854389c593c1efc, type: 3}
+  hpBarFrameSprite: {fileID: 21300000, guid: 3c66bb99b156d6f42865c5b2a41b4c4c, type: 3}
+  hpBarFramePadding: {x: 5, y: 1, z: 4.6, w: 0.75}
+  healthyTextFollowsHealthyBar: 1
+  selectedOutlineTop: {r: 1, g: 1, b: 0.4, a: 1}
+  selectedOutlineBottom: {r: 1, g: 0.843, b: 0, a: 1}
+  selectedOutlineThickness: 6
+  selectedOutlineMargin: 3
   idleIcon: {fileID: 21300000, guid: 78a900dac4d234282847836903532fe1, type: 3}
   fightingIcon: {fileID: 21300000, guid: 8ad21b95d259e4386a9f67895f714cad, type: 3}
   movingIcon: {fileID: 21300000, guid: cc8a694694fd348a49beea6dc5334310, type: 3}
   holdIcon: {fileID: 21300000, guid: bf07f41f0f1f54c629228542ec3e4c54, type: 3}
   statusIconSize: 36
-  statusIconOffset: {x: -6, y: -6}
+  statusIconOffset: {x: -39, y: -41}
 --- !u!114 &5518230471922081137
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -963,14 +972,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: SRPG::UnitCardFeedback
   config: {fileID: 11400000, guid: bd92e4ad41e64d3b8dc7ce0897aa82fb, type: 2}
   incomingGap: 6
-  skillIconSize: 48
-  skillIconOffset: {x: 9, y: 83}
+  commandAreaSize: {x: 240, y: 70}
+  commandAreaGap: 1
+  commandAreaColor: {r: 0, g: 0, b: 0, a: 0.35}
+  skillIconSize: 64
+  skillIconTop: 3
+  skillFrameWidth: 3
+  skillFrameColor: {r: 0.83, g: 0.69, b: 0.22, a: 1}
   stackFontSize: 26
   stackColor: {r: 1, g: 0.92, b: 0.23, a: 1}
   stackOutlineColor: {r: 0, g: 0, b: 0, a: 1}
   stackOutlineWidth: 0.3
   notReadyTint: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
-  rankBadgeSize: 36
-  rankBadgeOffset: {x: 6, y: -6}
+  rankArt: {fileID: 11400000, guid: 0017a120ae2f4041b3ce56d35a4cc55c, type: 2}
+  rankBadgeSize: 46
+  rankBadgeOffset: {x: 0, y: 2}
   effectIconSize: 36
-  effectIconOffset: {x: -6, y: -45}
+  effectIconOffset: {x: -39, y: -81}

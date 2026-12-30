@@ -18,10 +18,19 @@ public class UnitCardFeedback : MonoBehaviour
     [Header("Incoming damage number")]
     [SerializeField] private float incomingGap = 6f;
 
-    [Header("Passive skill slot (wireframe CARD.SKILL_ICON)")]
-    [SerializeField] private float skillIconSize = 48f;
-    [Tooltip("From the card's bottom-left corner, in card pixels.")]
-    [SerializeField] private Vector2 skillIconOffset = new(9f, 83f);
+    [Header("Command Area (Overhaul: CARD.COMMAND_AREA, above the card, shown while selected)")]
+    [SerializeField] private Vector2 commandAreaSize = new(240f, 70f);
+    [Tooltip("Gap between the card's top edge and the Command Area.")]
+    [SerializeField] private float commandAreaGap = 1f;
+    [SerializeField] private Color commandAreaColor = new(0f, 0f, 0f, 0.35f);
+
+    [Header("Passive skill slot (CARD.SKILL_SLOT: circle, centered in the Command Area)")]
+    [SerializeField] private float skillIconSize = 64f;
+    [Tooltip("From the Command Area's top edge, in card pixels.")]
+    [SerializeField] private float skillIconTop = 3f;
+    [Tooltip("CARD.SKILL_FRAME: ring around the round icon (no art yet; 0 width = none).")]
+    [SerializeField] private float skillFrameWidth = 3f;
+    [SerializeField] private Color skillFrameColor = new(0.83f, 0.69f, 0.22f, 1f);
     [SerializeField] private float stackFontSize = 26f;
     [Tooltip("Focus Fire stack number color.")]
     [SerializeField] private Color stackColor = new(1f, 0.92f, 0.23f, 1f);
@@ -31,15 +40,16 @@ public class UnitCardFeedback : MonoBehaviour
     [Tooltip("Charge not ready: grayed out at 50% alpha.")]
     [SerializeField] private Color notReadyTint = new(0.5f, 0.5f, 0.5f, 0.5f);
 
-    [Header("Veteran rank (1.5 7.2, wireframe CARD.VET_RANK)")]
-    [SerializeField] private float rankBadgeSize = 36f;
-    [Tooltip("From the card's top-left corner, in card pixels.")]
-    [SerializeField] private Vector2 rankBadgeOffset = new(6f, -6f);
+    [Header("Veteran rank (Overhaul: pentagon frame + rank icon, top-center)")]
+    [SerializeField] private VeteranRankArt rankArt;
+    [SerializeField] private float rankBadgeSize = 46f;
+    [Tooltip("From the card's top-center, in card pixels (positive = up).")]
+    [SerializeField] private Vector2 rankBadgeOffset = new(0f, 2f);
 
     [Header("Effect icon (wireframe CARD.EFFECT_ICON, under the status icon)")]
     [SerializeField] private float effectIconSize = 36f;
     [Tooltip("From the card's top-right corner, in card pixels.")]
-    [SerializeField] private Vector2 effectIconOffset = new(-6f, -45f);
+    [SerializeField] private Vector2 effectIconOffset = new(-39f, -81f);
 
     private ArmyController army;
     private TMP_Text healthyText;
@@ -52,6 +62,9 @@ public class UnitCardFeedback : MonoBehaviour
     private Color flashColor;
     private float flashTime = -1f;
 
+    private RectTransform commandArea;
+    private bool commandAreaVisible;
+    private float incomingElapsed;
     private Image skillIcon;
     private TextMeshProUGUI stackText;
     private FocusFireRuntime focusFire;
@@ -136,6 +149,8 @@ public class UnitCardFeedback : MonoBehaviour
 
         if (stackText != null)
             stackText.gameObject.SetActive(false);
+
+        SetCommandAreaVisible(false);
     }
 
     private void Update()
@@ -158,8 +173,8 @@ public class UnitCardFeedback : MonoBehaviour
 
         if (rankBadge == null)
         {
-            rankBadge = new VeteranRankBadge(transform, rankBadgeSize);
-            RuntimeUi.Place(rankBadge.Rect, new Vector2(0f, 1f), rankBadgeOffset,
+            rankBadge = new VeteranRankBadge(transform, rankBadgeSize, rankArt);
+            RuntimeUi.Place(rankBadge.Rect, new Vector2(0.5f, 1f), rankBadgeOffset,
                 new Vector2(rankBadgeSize, rankBadgeSize));
         }
 
@@ -174,6 +189,9 @@ public class UnitCardFeedback : MonoBehaviour
             return;
 
         bool opened = aggregator.AddHit(result.Damage, result.Direction);
+        if (opened)
+            incomingElapsed = 0f; // the float-up runs once per window, not per hit (6.4)
+
         ShowIncoming(aggregator.AccumulatedDamage);
 
         // Flash on the first hit, and again whenever the strongest facing rises.
@@ -191,6 +209,8 @@ public class UnitCardFeedback : MonoBehaviour
             HideIncoming();
             return;
         }
+
+        incomingElapsed += deltaTime;
 
         // Fade out over the last part of the window.
         float fade = config != null ? config.IncomingFadeOut : 0f;
@@ -224,11 +244,19 @@ public class UnitCardFeedback : MonoBehaviour
 
     // Same row as the Healthy number, starting just right of it, so "150 -20"
     // reads as one line while the Healthy number stays centered.
+    // Overhaul: the number starts next to the Healthy number and floats up.
     private void PlaceIncomingText()
     {
         float rowWidth = healthyText.rectTransform.rect.width;
         float healthyWidth = healthyText.GetPreferredValues(healthyText.text).x;
         incomingText.margin = new Vector4(rowWidth * 0.5f + healthyWidth * 0.5f + incomingGap, 0f, 0f, 0f);
+
+        float floatUp = 0f;
+        if (config != null && config.IncomingFloatDuration > 0f)
+            floatUp = config.IncomingFloatDistance * Mathf.Clamp01(incomingElapsed / config.IncomingFloatDuration);
+
+        // Follow the Healthy number (it moves with the bar) and add the float.
+        incomingText.rectTransform.anchoredPosition = healthyText.rectTransform.anchoredPosition + new Vector2(0f, floatUp);
     }
 
     private TextMeshProUGUI CreateIncomingText()
@@ -240,6 +268,10 @@ public class UnitCardFeedback : MonoBehaviour
 
         if (healthyText.font != null)
             text.font = healthyText.font;
+
+        // Readable over the bar and the portrait.
+        text.outlineWidth = 0.25f;
+        text.outlineColor = new Color32(0, 0, 0, 255);
 
         RectTransform rect = text.rectTransform;
         rect.anchorMin = source.anchorMin;
@@ -333,12 +365,47 @@ public class UnitCardFeedback : MonoBehaviour
         UpdateSkillState();
     }
 
+    // CARD.COMMAND_AREA: sits on top of the card, hidden until the card is selected.
+    private void CreateCommandArea()
+    {
+        Image area = RuntimeUi.CreateImage("CommandArea", transform, commandAreaColor);
+        commandArea = area.rectTransform;
+        commandArea.anchorMin = new Vector2(0.5f, 1f);
+        commandArea.anchorMax = new Vector2(0.5f, 1f);
+        commandArea.pivot = new Vector2(0.5f, 0f);
+        commandArea.anchoredPosition = new Vector2(0f, commandAreaGap);
+        commandArea.sizeDelta = commandAreaSize;
+        commandArea.gameObject.SetActive(commandAreaVisible);
+    }
+
+    public void SetCommandAreaVisible(bool visible)
+    {
+        commandAreaVisible = visible && !grayedOut;
+        if (commandArea != null)
+            commandArea.gameObject.SetActive(commandAreaVisible);
+    }
+
     private void CreateSkillSlot()
     {
-        skillIcon = RuntimeUi.CreateImage("SkillIcon", transform, Color.white);
+        if (commandArea == null)
+            CreateCommandArea();
+
+        Vector2 top = new(0.5f, 1f);
+        Vector2 slotOffset = new(0f, -skillIconTop);
+
+        // CARD.SKILL_FRAME: a ring just outside the round icon.
+        if (skillFrameWidth > 0f)
+        {
+            Image ring = RuntimeUi.CreateImage("SkillFrame", commandArea, skillFrameColor);
+            ring.sprite = ProceduralSprites.Circle;
+            float ringSize = skillIconSize + skillFrameWidth * 2f;
+            RuntimeUi.Place(ring.rectTransform, top, slotOffset + new Vector2(0f, skillFrameWidth),
+                new Vector2(ringSize, ringSize));
+        }
+
+        skillIcon = RuntimeUi.CreateImage("SkillIcon", commandArea, Color.white);
         skillIcon.preserveAspect = true;
-        RuntimeUi.Place(skillIcon.rectTransform, Vector2.zero, skillIconOffset,
-            new Vector2(skillIconSize, skillIconSize));
+        RuntimeUi.Place(skillIcon.rectTransform, top, slotOffset, new Vector2(skillIconSize, skillIconSize));
 
         stackText = RuntimeUi.CreateText("Stacks", skillIcon.transform, "", stackFontSize,
             stackColor, FontStyles.Bold);

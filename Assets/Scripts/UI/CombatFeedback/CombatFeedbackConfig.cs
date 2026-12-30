@@ -54,6 +54,10 @@ public class CombatFeedbackConfig : ScriptableObject
     [Tooltip("The number fades out over the last part of the window, in seconds.")]
     [SerializeField, Min(0f)] private float incomingFadeOut = 0.2f;
     [SerializeField] private Color incomingColor = new(0.83f, 0.18f, 0.18f, 1f);
+    [Tooltip("Overhaul: the number floats up this many card pixels after it appears.")]
+    [SerializeField] private float incomingFloatDistance = 18f;
+    [Tooltip("Seconds the float-up takes (once per aggregation window).")]
+    [SerializeField, Min(0f)] private float incomingFloatDuration = 0.5f;
 
     [Header("Card flash (6.3): strongest facing in the window")]
     [SerializeField] private Color frontFlash = new(1f, 1f, 1f, 0.35f);       // no color, flash only
@@ -81,6 +85,8 @@ public class CombatFeedbackConfig : ScriptableObject
     public float AggregationTimeout => aggregationTimeout;
     public float IncomingFadeOut => incomingFadeOut;
     public Color IncomingColor => incomingColor;
+    public float IncomingFloatDistance => incomingFloatDistance;
+    public float IncomingFloatDuration => incomingFloatDuration;
     public float FlashDuration => flashDuration;
 
     public Color GetDamageColor(AttackDirection direction) => direction switch

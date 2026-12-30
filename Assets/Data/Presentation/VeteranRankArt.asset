@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 998743bf140c43b08514bfa04e1942db, type: 3}
+  m_Name: VeteranRankArt
+  m_EditorClassIdentifier: SRPG::VeteranRankArt
+  frame: {fileID: 21300000, guid: b9ebc7140b4ca874499a7187bd400e02, type: 3}
+  rankIcons:
+  - {fileID: 21300000, guid: acdf39ab9509cb348a60e41707c6438e, type: 3}
+  - {fileID: 21300000, guid: 021e12563cc3e4e4f8faf00444e4548e, type: 3}
+  - {fileID: 21300000, guid: 2ccd0d2714d758a49ac046b0dd03cd9f, type: 3}
+  - {fileID: 21300000, guid: f19409fd16cfb984689c12bfa7b6a0b4, type: 3}
+  - {fileID: 21300000, guid: 426096adaab136f408b999ddfa6f204e, type: 3}
+  iconScale: 0.6
+  iconOffset: {x: 0, y: -0.04}

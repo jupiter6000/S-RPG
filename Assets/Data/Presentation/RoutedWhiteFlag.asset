@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: RoutedWhiteFlag
   m_EditorClassIdentifier: SRPG::UiOverlayAnimation
   frames:
-  - {fileID: 21300000, guid: b9897e1cae534dd285d222ab3acd0c2d, type: 3}
+  - {fileID: 21300000, guid: b54a246a8bae3c54b93ec14d2870a429, type: 3}
   framesPerSecond: 8
-  pulseOpacity: 0
-  minOpacity: 0.7
+  pulseOpacity: 1
+  minOpacity: 0.3
   maxOpacity: 1
-  pulsePeriod: 1.6
-  sway: 1
+  pulsePeriod: 3
+  sway: 0
   swayDegrees: 7
   swayPeriod: 1.5

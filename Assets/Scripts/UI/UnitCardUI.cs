@@ -32,6 +32,25 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     [SerializeField, Range(0f, 1f)] private float defeatedAlpha = 0.55f;
     [SerializeField] private string defeatedLabel = "Defeated";
 
+    [Header("Card art (Unit Card Overhaul Addendum, wireframe 2.1_UNIT_CARD_Overhaul)")]
+    [Tooltip("The unit name is removed: the portrait identifies the unit.")]
+    [SerializeField] private bool showUnitName = false;
+    [Tooltip("CARD.FRAME: drawn over the portrait.")]
+    [SerializeField] private Sprite frameSprite;
+    [Tooltip("Frame drawn over the HP bar.")]
+    [SerializeField] private Sprite hpBarFrameSprite;
+    [Tooltip("How far the HP bar frame extends past the bar: left, top, right, bottom (card pixels).")]
+    [SerializeField] private Vector4 hpBarFramePadding = new Vector4(5f, 1f, 4.6f, 0.75f);
+    [Tooltip("The Healthy number sits in the middle of the green (Healthy) part of the bar.")]
+    [SerializeField] private bool healthyTextFollowsHealthyBar = true;
+
+    [Header("Selected outline (gradient)")]
+    [SerializeField] private Color selectedOutlineTop = new Color(1f, 1f, 0.4f, 1f);       // #FFFF66
+    [SerializeField] private Color selectedOutlineBottom = new Color(1f, 0.843f, 0f, 1f);  // #FFD700
+    [SerializeField] private int selectedOutlineThickness = 6;
+    [Tooltip("How far the outline sits outside the card edge.")]
+    [SerializeField] private float selectedOutlineMargin = 3f;
+
     [Header("Morale Presentation (1.5 5.3)")]
     [Tooltip("Shaken: cracks over the portrait, under the name, HP and icons.")]
     [SerializeField] private Sprite crackSprite;
@@ -76,6 +95,8 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     private Image crackOverlay;
     private Image whiteFlag;
     private Image statusIcon;
+    private Image selectedOutline;
+    private Vector2 hpTextBasePosition;
 
     public ArmyController Army => army;
     public bool IsDefeated => isDefeated;
@@ -97,9 +118,76 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
             portraitBaseColor = portrait.color;
 
         // The old Phase 1 skill slots stay hidden; UnitCardFeedback draws the
-        // single passive skill slot from the wireframe (CARD.SKILL_ICON).
+        // passive skill in the Command Area (CARD.COMMAND_AREA).
         if (skillPanel != null)
             skillPanel.SetActive(false);
+
+        // Overhaul: no unit name (the portrait identifies the unit).
+        if (!showUnitName && nameText != null)
+        {
+            Transform namePanel = nameText.transform.parent != transform && nameText.transform.parent != null
+                ? nameText.transform.parent
+                : nameText.transform;
+            namePanel.gameObject.SetActive(false);
+        }
+
+        if (hpText != null)
+        {
+            hpTextBasePosition = hpText.rectTransform.anchoredPosition;
+
+            // The number now sits on the colored bar: a dark outline keeps it readable.
+            // (TMP gives this text its own material instance; one per card.)
+            hpText.outlineWidth = 0.25f;
+            hpText.outlineColor = new Color32(0, 0, 0, 255);
+        }
+
+        CreateCardFrame();
+        CreateHpBarFrame();
+    }
+
+    // CARD.FRAME: over the portrait (and the cracks / flash drawn on it),
+    // under the status icons and overlays added later.
+    private void CreateCardFrame()
+    {
+        if (frameSprite == null)
+            return;
+
+        Image frame = CreateImage("CardFrame", frameSprite);
+        frame.preserveAspect = false;
+        RectTransform rect = frame.rectTransform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        if (portrait != null && portrait.transform.parent == transform)
+            frame.transform.SetSiblingIndex(portrait.transform.GetSiblingIndex() + 1);
+    }
+
+    // Frame over the HP bar, under the Healthy number.
+    private void CreateHpBarFrame()
+    {
+        if (hpBarFrameSprite == null || hpFill == null)
+            return;
+
+        Transform panel = hpFill.transform.parent;
+        GameObject frameObject = new GameObject("HpBarFrame", typeof(RectTransform));
+        frameObject.transform.SetParent(panel, false);
+
+        Image frame = frameObject.AddComponent<Image>();
+        frame.sprite = hpBarFrameSprite;
+        frame.raycastTarget = false;
+
+        RectTransform rect = frame.rectTransform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(-hpBarFramePadding.x, -hpBarFramePadding.w);
+        rect.offsetMax = new Vector2(hpBarFramePadding.z, hpBarFramePadding.y);
+
+        if (hpText != null && hpText.transform.parent == panel)
+            frame.transform.SetSiblingIndex(hpText.transform.GetSiblingIndex());
+        else
+            frame.transform.SetAsLastSibling();
     }
 
     private void OnDestroy()
@@ -159,6 +247,14 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
     {
         if (hpBar != null && feedback != null)
             hpBar.Tick(Time.deltaTime, feedback.HpBarTransitionDuration);
+
+        // Keep the Healthy number centered on the green part as the bar moves.
+        if (healthyTextFollowsHealthyBar && hpBar != null && hpText != null && !IsGrayedOut)
+        {
+            float width = hpText.rectTransform.rect.width;
+            float shift = -0.5f * width * (1f - hpBar.ShownHealthyRatio);
+            hpText.rectTransform.anchoredPosition = hpTextBasePosition + new Vector2(shift, 0f);
+        }
     }
 
     // Select this card's Army. Returns false if it can't be selected.
@@ -299,13 +395,14 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
     private Image CreateWhiteFlag()
     {
+        // Overhaul: 64 x 64 in the card center, opacity pulse 30% -> 100% every 3 s
+        // (timing in the RoutedWhiteFlag animation asset).
         Image image = CreateImage("RoutedWhiteFlag", whiteFlagSprite);
         RectTransform rect = image.rectTransform;
         rect.anchorMin = new Vector2(0.5f, 0.5f);
         rect.anchorMax = new Vector2(0.5f, 0.5f);
-        // Pivot at the bottom of the pole, so a sway animation waves from there.
-        rect.pivot = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = whiteFlagOffset + new Vector2(0f, -whiteFlagSize * 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = whiteFlagOffset;
         rect.sizeDelta = new Vector2(whiteFlagSize, whiteFlagSize);
 
         AddAnimation(image, routedFlagAnimation);
@@ -435,5 +532,41 @@ public class UnitCardUI : MonoBehaviour, IPointerClickHandler
 
         if (canvasGroup != null)
             canvasGroup.alpha = IsGrayedOut ? defeatedAlpha : 1f;
+
+        // Gradient outline (#FFFF66 -> #FFD700) and the Command Area while selected.
+        SetSelectedOutline(isSelected);
+
+        if (feedback != null)
+            feedback.SetCommandAreaVisible(isSelected);
+
+        if (IsGrayedOut && hpText != null)
+            hpText.rectTransform.anchoredPosition = hpTextBasePosition;
+    }
+
+    private void SetSelectedOutline(bool visible)
+    {
+        if (visible && selectedOutline == null)
+        {
+            RectTransform card = (RectTransform)transform;
+            Vector2 size = card.rect.size + Vector2.one * (selectedOutlineMargin * 2f);
+            Sprite sprite = ProceduralSprites.GradientFrame(
+                Mathf.RoundToInt(size.x), Mathf.RoundToInt(size.y), selectedOutlineThickness,
+                selectedOutlineTop, selectedOutlineBottom);
+
+            selectedOutline = CreateImage("SelectedOutline", sprite);
+            selectedOutline.preserveAspect = false;
+            RectTransform rect = selectedOutline.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = -Vector2.one * selectedOutlineMargin;
+            rect.offsetMax = Vector2.one * selectedOutlineMargin;
+        }
+
+        if (selectedOutline != null)
+        {
+            selectedOutline.gameObject.SetActive(visible);
+            if (visible)
+                selectedOutline.transform.SetAsLastSibling();
+        }
     }
 }

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ShakenCardOverlay
   m_EditorClassIdentifier: SRPG::UiOverlayAnimation
   frames:
-  - {fileID: 21300000, guid: d8cab32db7e640e7af2c796ca2cfaef2, type: 3}
+  - {fileID: 21300000, guid: e668af8e2b29ba94dbaea991bace406c, type: 3}
   framesPerSecond: 8
   pulseOpacity: 1
   minOpacity: 0.55
