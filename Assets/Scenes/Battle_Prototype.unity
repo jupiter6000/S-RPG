@@ -4818,6 +4818,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BattleResultScreen
   battleEnd: {fileID: 738351171}
   veteranProgression: {fileID: 738351173}
+  rankArt: {fileID: 11400000, guid: 0017a120ae2f4041b3ce56d35a4cc55c, type: 2}
 --- !u!114 &738351175
 MonoBehaviour:
   m_ObjectHideFlags: 0

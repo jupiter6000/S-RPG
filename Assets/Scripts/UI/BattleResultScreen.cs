@@ -32,7 +32,9 @@ public class BattleResultScreen : MonoBehaviour
     [SerializeField] private float progressionFontSize = 22f;
     [SerializeField] private float rowHeight = 60f;
     [SerializeField] private float rowSpacing = 64f;
-    [SerializeField] private float rankBadgeSize = 26f;
+    [SerializeField] private float rankBadgeSize = 30f;
+    [Tooltip("Same rank art as the Unit Card (pentagon + rank icon), so both match (7.4).")]
+    [SerializeField] private VeteranRankArt rankArt;
 
     [Header("HP bar (same colors as the Unit Card bar, 7.3.2)")]
     [SerializeField] private ManpowerBarColors hpBarColors = ManpowerBarColors.Default;
@@ -178,7 +180,7 @@ public class BattleResultScreen : MonoBehaviour
         // Veteran rank, same badge as the Unit Card (7.4).
         if (unit.Veteran != null)
         {
-            VeteranRankBadge badge = new VeteranRankBadge(row.transform, rankBadgeSize);
+            VeteranRankBadge badge = new VeteranRankBadge(row.transform, rankBadgeSize, rankArt);
             PlaceTopLeft(badge.Rect, new Vector2(8f, middle), new Vector2(rankBadgeSize, rankBadgeSize));
             badge.SetLevel(unit.Veteran.Level);
         }

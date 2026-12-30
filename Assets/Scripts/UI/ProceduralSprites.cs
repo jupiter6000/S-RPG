@@ -5,6 +5,52 @@ using UnityEngine;
 public static class ProceduralSprites
 {
     private static Sprite circle;
+    private static readonly System.Collections.Generic.Dictionary<string, Sprite> frames = new();
+
+    // Rectangular outline with a vertical color gradient (top -> bottom), at an
+    // exact pixel size so the gradient is not stretched. Cached per size and colors.
+    // Used for the selected Unit Card outline (Unit Card Overhaul Addendum).
+    public static Sprite GradientFrame(int width, int height, int thickness, Color top, Color bottom)
+    {
+        width = Mathf.Max(4, width);
+        height = Mathf.Max(4, height);
+        thickness = Mathf.Clamp(thickness, 1, Mathf.Min(width, height) / 2);
+
+        string key = $"{width}x{height}x{thickness}:{top}:{bottom}";
+        if (frames.TryGetValue(key, out Sprite cached) && cached != null)
+            return cached;
+
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+        {
+            name = "ProceduralGradientFrame",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear,
+            hideFlags = HideFlags.DontSave
+        };
+
+        Color32[] pixels = new Color32[width * height];
+        for (int y = 0; y < height; y++)
+        {
+            // Texture rows go bottom -> top.
+            Color rowColor = Color.Lerp(bottom, top, (float)y / (height - 1));
+            Color32 row = rowColor;
+
+            for (int x = 0; x < width; x++)
+            {
+                bool border = x < thickness || y < thickness || x >= width - thickness || y >= height - thickness;
+                pixels[y * width + x] = border ? row : new Color32(0, 0, 0, 0);
+            }
+        }
+
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+
+        Sprite sprite = Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 100f);
+        sprite.name = "ProceduralGradientFrame";
+        sprite.hideFlags = HideFlags.DontSave;
+        frames[key] = sprite;
+        return sprite;
+    }
     private static Sprite white;
 
     // Plain white square, e.g. for Filled bar images (they need a sprite to fill).
