@@ -5,6 +5,34 @@ using UnityEngine;
 public static class ProceduralSprites
 {
     private static Sprite circle;
+    private static Sprite white;
+
+    // Plain white square, e.g. for Filled bar images (they need a sprite to fill).
+    public static Sprite White
+    {
+        get
+        {
+            if (white == null)
+            {
+                Texture2D texture = new Texture2D(4, 4, TextureFormat.RGBA32, false)
+                {
+                    name = "ProceduralWhite",
+                    hideFlags = HideFlags.DontSave
+                };
+                Color32[] pixels = new Color32[16];
+                for (int i = 0; i < pixels.Length; i++)
+                    pixels[i] = new Color32(255, 255, 255, 255);
+                texture.SetPixels32(pixels);
+                texture.Apply(false, true);
+
+                white = Sprite.Create(texture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
+                white.name = "ProceduralWhite";
+                white.hideFlags = HideFlags.DontSave;
+            }
+
+            return white;
+        }
+    }
 
     // White anti-aliased circle; tint it with Image.color.
     public static Sprite Circle

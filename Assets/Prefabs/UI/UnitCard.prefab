@@ -970,5 +970,7 @@ MonoBehaviour:
   stackOutlineColor: {r: 0, g: 0, b: 0, a: 1}
   stackOutlineWidth: 0.3
   notReadyTint: {r: 0.5, g: 0.5, b: 0.5, a: 0.5}
+  rankBadgeSize: 36
+  rankBadgeOffset: {x: 6, y: -6}
   effectIconSize: 36
   effectIconOffset: {x: -6, y: -45}
