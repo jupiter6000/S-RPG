@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6d9987cfc5a44da8ae72344336fb247, type: 3}
+  m_Name: TutorialContent
+  m_EditorClassIdentifier: SRPG::TutorialContent
+  pages:
+  - title: "Unit Selection"
+    body: "\u2022 Click a <b>Unit Card</b>, or press <b>1</b>, <b>2</b> or <b>3</b>, to select one of your units.\n\u2022 You can also <b>left-click</b> your unit on the battlefield.\n\u2022 The selected unit and its card are highlighted, and its card shows its skill above it.\n\u2022 Click empty ground to clear the selection."
+    illustration: {fileID: 0}
+  - title: "Movement & Targeting"
+    body: "\u2022 <b>Right-click a tile</b> to move the selected unit there. Moving units ignore enemies until they arrive.\n\u2022 <b>Right-click an enemy</b> to order an attack. Your unit chases that target until it falls.\n\u2022 Press <b>H</b> to <b>Hold Position</b>: the unit stays where it is and only attacks enemies in range. Press <b>H</b> again to release it.\n\u2022 Units without orders fight nearby enemies on their own."
+    illustration: {fileID: 0}
+  - title: "Tactical Pause"
+    body: "\u2022 Press <b>SPACE</b> to pause or resume the battle.\n\u2022 While paused, you can still select units and give orders. They are carried out when the battle resumes.\n\u2022 Press <b>ESC</b>, or the <b>Menu</b> button, to open the Battle Menu: Resume, Restart Battle or Quit Game."
+    illustration: {fileID: 0}
+  - title: "Unit Roles & Positioning"
+    body: "<b><color=#8FB8FF>Guard</color></b>  holds the frontline. <b>Engaged</b>: enemies it hits move slower.\n<b><color=#9BE07A>Archer</color></b>  deals sustained damage from range. <b>Focus Fire</b>: keep shooting the same target to hit harder.\n<b><color=#FFC36B>Heavy Cavalry</color></b>  is fast: strike exposed enemies. <b>Charge</b> breaks enemy Morale.\n\n<b>Positioning</b>\n\u2022 <color=#FFA040>Flank</color> attacks deal more damage than frontal ones.\n\u2022 <color=#FF5050>Rear</color> attacks deal the most. Protect your own flanks and rear."
+    illustration: {fileID: 0}
+  - title: "Morale & Rout"
+    body: "\u2022 Units lose <b>Morale</b> under pressure, above all when hit from the flank or rear.\n\u2022 A cracked card means the unit is <b>Shaken</b>: its Morale is falling.\n\u2022 A white flag means it has <b>Routed</b>: it no longer obeys orders and flees the battlefield.\n\u2022 Enemy Morale is the dot beside its HP bar: <color=#5A8CFF>blue</color> Steady, <color=#FF6A3D>orange-red</color> Shaken, blinking white Routed.\n\u2022 Breaking Morale is another way to win. A <b>Cavalry Charge</b> speeds up the collapse."
+    illustration: {fileID: 0}
