@@ -59,6 +59,12 @@ public class UnitDefinition : ScriptableObject
     [Tooltip("Shown on the unit card. Leave empty to keep the card's default image.")]
     [SerializeField] private Sprite portrait;
 
+    [Header("Battlefield animation (Phase 1.5 9.2, 9.5)")]
+    [Tooltip("8-direction walk cycle; frame 0 is the idle stance. Leave empty to use Unit Sprite.")]
+    [SerializeField] private DirectionalSpriteAnimation walkAnimation;
+    [Tooltip("Optional: plays once per attack; frame 0 is the fighting stance.")]
+    [SerializeField] private DirectionalSpriteAnimation attackAnimation;
+
     [Header("Base Stats")]
     [Tooltip("MaxHP: manpower (number of soldiers) at the start of the battle.")]
     [SerializeField, Min(1)] private int baseHP = 200;
@@ -100,6 +106,8 @@ public class UnitDefinition : ScriptableObject
     public UnitClass UnitClass => unitClass;
     public Sprite UnitSprite => unitSprite;
     public Sprite Portrait => portrait;
+    public DirectionalSpriteAnimation WalkAnimation => walkAnimation;
+    public DirectionalSpriteAnimation AttackAnimation => attackAnimation;
 
     public int BaseHP => baseHP;
     public int BaseAttack => baseAttack;

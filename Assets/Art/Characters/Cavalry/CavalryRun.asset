@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2703ec5c44b042e5bfb319eb6b373898, type: 3}
+  m_Name: CavalryRun
+  m_EditorClassIdentifier: SRPG::DirectionalSpriteAnimation
+  directions:
+  - name: east
+    frames:
+    - {fileID: 21300000, guid: 90fee891e43046c4bc9928fb0ea3c0ef, type: 3}
+    - {fileID: 21300000, guid: 1a52992f37ee4174b6897d122781701b, type: 3}
+    - {fileID: 21300000, guid: c4df48a1c34d45ae9589ee92b1b13119, type: 3}
+    - {fileID: 21300000, guid: 2fd212f2773f414e895d6b70eaab55a4, type: 3}
+    - {fileID: 21300000, guid: daeceecd1e474334807f5683e6fa3576, type: 3}
+    - {fileID: 21300000, guid: 88e35a772b994499a7d4eaa8655d6c47, type: 3}
+    - {fileID: 21300000, guid: 89fea7b84ce840f287c305af112833d7, type: 3}
+    - {fileID: 21300000, guid: 64508de855af4666a2ad17d716bbb0a9, type: 3}
+  - name: north-east
+    frames:
+    - {fileID: 21300000, guid: 977e4bb7382240ca9015f406e4d803f8, type: 3}
+    - {fileID: 21300000, guid: e94c3b9c57ab47a7be352f50b4ef8c58, type: 3}
+    - {fileID: 21300000, guid: 4fab6eed41794d5fa9780c49cdec3c56, type: 3}
+    - {fileID: 21300000, guid: 029f3c3b90c5457a8d8e93409d2fece0, type: 3}
+    - {fileID: 21300000, guid: f4400262dafb42df8d708128177a233f, type: 3}
+    - {fileID: 21300000, guid: e606c45143af48fca848ceda2bcea546, type: 3}
+    - {fileID: 21300000, guid: 86f60befc67b4d6aa78f474304cb490f, type: 3}
+    - {fileID: 21300000, guid: d90e5d278da74c92b5bfa9772f376833, type: 3}
+  - name: north
+    frames:
+    - {fileID: 21300000, guid: 2f32a49d8ada4faaac5a291132dda5d4, type: 3}
+    - {fileID: 21300000, guid: bb9a9a29f7774aa6a3983c1325619d3a, type: 3}
+    - {fileID: 21300000, guid: a2f9498cdc304533b64c7af1825368fa, type: 3}
+    - {fileID: 21300000, guid: a64c3256222142a9a160abedb700fb2a, type: 3}
+    - {fileID: 21300000, guid: 121d4b20e8b6448686a06d5611d4c8a2, type: 3}
+    - {fileID: 21300000, guid: ce092ef323eb4a3fa4ccc0516d379155, type: 3}
+    - {fileID: 21300000, guid: d402d867d5be4142a2717b415326fba3, type: 3}
+    - {fileID: 21300000, guid: 8728f7368fca4778928e7eff0bcc0138, type: 3}
+  - name: north-west
+    frames:
+    - {fileID: 21300000, guid: a98aac35a00148469fa6da822d11c762, type: 3}
+    - {fileID: 21300000, guid: 0d8cb07d53a242c397516edad5490d75, type: 3}
+    - {fileID: 21300000, guid: 5ed22bb81bc1465093e0218d36ae4f4b, type: 3}
+    - {fileID: 21300000, guid: c1d8658ad577449392da5ec8d05fd842, type: 3}
+    - {fileID: 21300000, guid: 0c67cc19d1e24e2fa0a005c0bc7a35cf, type: 3}
+    - {fileID: 21300000, guid: a92c71e705e342d5b4a2179844fe9f54, type: 3}
+    - {fileID: 21300000, guid: f3db3b05feaa479c8045ac110efe081f, type: 3}
+    - {fileID: 21300000, guid: efeb720e4e4d4a278ca525a777d038a4, type: 3}
+  - name: west
+    frames:
+    - {fileID: 21300000, guid: e9ff2796ebca46dea1590a85062d17b3, type: 3}
+    - {fileID: 21300000, guid: 5e7c376cb99e4c76abe2d3d3fc146210, type: 3}
+    - {fileID: 21300000, guid: fc3b4d7b81304a4db34b5301b93991c5, type: 3}
+    - {fileID: 21300000, guid: 7c2bfd3176a54fa09a18abda04f58985, type: 3}
+    - {fileID: 21300000, guid: a83a24aa001449569ffb7bb0c959493e, type: 3}
+    - {fileID: 21300000, guid: 611264b65b9146d2bf988c436609afc5, type: 3}
+    - {fileID: 21300000, guid: 9087c16caab34842998e47bd9e95cc46, type: 3}
+    - {fileID: 21300000, guid: 3da197cc73ba4440a5741568c8aa14ef, type: 3}
+  - name: south-west
+    frames:
+    - {fileID: 21300000, guid: fbc7d6fd075b4cea952dad12addf11a3, type: 3}
+    - {fileID: 21300000, guid: 851a6a30acd246bab7781c95ba1d4518, type: 3}
+    - {fileID: 21300000, guid: 7bb2f3f1b99c4f3e9a0925959cad7f7f, type: 3}
+    - {fileID: 21300000, guid: 98475a550a404709a99b734671331abc, type: 3}
+    - {fileID: 21300000, guid: a170daa499e14408b36eccac940f3d10, type: 3}
+    - {fileID: 21300000, guid: 786aa17d1e7c4256bfda0e4fef071cd3, type: 3}
+    - {fileID: 21300000, guid: 660718baf917447fa732453c0de1cf5b, type: 3}
+    - {fileID: 21300000, guid: 1d447b6a32cb44e99997d370dd2f5cb2, type: 3}
+  - name: south
+    frames:
+    - {fileID: 21300000, guid: c496572ceb5b435d97f7d070546ef8bd, type: 3}
+    - {fileID: 21300000, guid: 2c3a7eda8723430485d1b9c8ba1c0080, type: 3}
+    - {fileID: 21300000, guid: 927be16c97dc4bf2b5dd58593cea9133, type: 3}
+    - {fileID: 21300000, guid: a5e7009b7f2a4f2b8b7e9d1c3f3e4ab9, type: 3}
+    - {fileID: 21300000, guid: 58c2f076f0184653b93c4589abb1b2c1, type: 3}
+    - {fileID: 21300000, guid: 80f200eb24bb407ab46acc9f0be4fa97, type: 3}
+    - {fileID: 21300000, guid: bc6ad4d31bf04984a636d8b7ae44fb51, type: 3}
+    - {fileID: 21300000, guid: 75f3c47f52f7466da1cde37a2ec10fa9, type: 3}
+  - name: south-east
+    frames:
+    - {fileID: 21300000, guid: 7547a7a4f2d14fefb05ac84a93239131, type: 3}
+    - {fileID: 21300000, guid: 7ff520b819f942adb19de13bc02e47ad, type: 3}
+    - {fileID: 21300000, guid: 5b1b80811d98457382bf2bd17428bcc7, type: 3}
+    - {fileID: 21300000, guid: 9d961f85d28b4cdda3976c53b7dc0dbb, type: 3}
+    - {fileID: 21300000, guid: 9ca862ef348c42d8b12819bf616b4d2c, type: 3}
+    - {fileID: 21300000, guid: 51be8187b63c416f90def317c4825a0b, type: 3}
+    - {fileID: 21300000, guid: 91ffcbc7e00f4649b9829505236731eb, type: 3}
+    - {fileID: 21300000, guid: b253f2f0a78b4790a3327a433e38f23d, type: 3}
+  framesPerSecond: 12

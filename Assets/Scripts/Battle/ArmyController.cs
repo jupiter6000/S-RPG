@@ -32,7 +32,8 @@ public class ArmyController : MonoBehaviour
     // moving. 0 = ready. Never reset by changing target, state or command.
     private float attackCooldown;
 
-    private Color factionColor;
+    // Selected unit: light yellow over the art (the Unit Card has the strong highlight).
+    private static readonly Color selectedTint = new(1f, 1f, 0.55f, 1f);
     private bool isSelected;
     private bool isDead;
 
@@ -251,15 +252,23 @@ public class ArmyController : MonoBehaviour
         if (definition.UnitSprite != null)
             spriteRenderer.sprite = definition.UnitSprite;
 
+        // 8-direction walk / attack animation (presentation only, 1.5 9.5).
+        if (definition.WalkAnimation != null || definition.AttackAnimation != null)
+        {
+            if (!TryGetComponent(out UnitSpriteAnimator spriteAnimator))
+                spriteAnimator = gameObject.AddComponent<UnitSpriteAnimator>();
+
+            spriteAnimator.Setup(definition.WalkAnimation, definition.AttackAnimation);
+        }
+
         transform.position = gridManager.CellToWorld(cell);
 
-        factionColor = faction == ArmyFaction.Player
-            ? Color.blue
-            : Color.red;
+        // The side is shown by the ring under the unit (UnitSideMarker, 1.5 9.2),
+        // so the art keeps its own colors; selection adds a light tint.
+        spriteRenderer.color = isSelected ? selectedTint : Color.white;
 
-        spriteRenderer.color = isSelected
-            ? Color.yellow
-            : factionColor;
+        if (TryGetComponent(out UnitSideMarker sideMarker))
+            sideMarker.SetSide(faction);
 
         gameObject.name = $"{faction}_{definition.UnitName}";
 
@@ -301,9 +310,10 @@ public class ArmyController : MonoBehaviour
         if (spriteRenderer == null)
             spriteRenderer = GetComponent<SpriteRenderer>();
 
-        spriteRenderer.color = selected
-            ? Color.yellow
-            : factionColor;
+        spriteRenderer.color = selected ? selectedTint : Color.white;
+
+        if (TryGetComponent(out UnitSideMarker sideMarker))
+            sideMarker.SetSelected(selected);
     }
 
     // ==========================================

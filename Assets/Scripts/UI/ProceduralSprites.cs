@@ -51,6 +51,58 @@ public static class ProceduralSprites
         frames[key] = sprite;
         return sprite;
     }
+    private static Sprite ellipseRing;
+    private static Sprite ellipseFill;
+
+    // Soft-edged 2:1 ellipse outline / filled ellipse, 1.5 x 0.75 world units
+    // (one tile) at scale 1. Used for the Player / Enemy marker under units.
+    public static Sprite EllipseRing => ellipseRing != null ? ellipseRing : ellipseRing = CreateEllipse(true);
+    public static Sprite EllipseFill => ellipseFill != null ? ellipseFill : ellipseFill = CreateEllipse(false);
+
+    private static Sprite CreateEllipse(bool ringOnly)
+    {
+        const int width = 192;
+        const int height = 96;
+        const float ringWidth = 0.09f; // of the radius
+
+        Texture2D texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+        {
+            name = ringOnly ? "ProceduralEllipseRing" : "ProceduralEllipseFill",
+            wrapMode = TextureWrapMode.Clamp,
+            filterMode = FilterMode.Bilinear,
+            hideFlags = HideFlags.DontSave
+        };
+
+        Color32[] pixels = new Color32[width * height];
+        float feather = 1.5f / height; // about 1.5 px of soft edge
+
+        for (int y = 0; y < height; y++)
+        {
+            for (int x = 0; x < width; x++)
+            {
+                float u = (x + 0.5f) / width * 2f - 1f;
+                float v = (y + 0.5f) / height * 2f - 1f;
+                float r = Mathf.Sqrt(u * u + v * v); // 1 = the ellipse edge
+
+                float outer = Mathf.Clamp01((1f - r) / feather);
+                float alpha = outer;
+
+                if (ringOnly)
+                    alpha *= Mathf.Clamp01((r - (1f - ringWidth)) / feather);
+
+                pixels[y * width + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+            }
+        }
+
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+
+        Sprite sprite = Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0.5f, 0.5f), 128f);
+        sprite.name = texture.name;
+        sprite.hideFlags = HideFlags.DontSave;
+        return sprite;
+    }
+
     private static Sprite white;
 
     // Plain white square, e.g. for Filled bar images (they need a sprite to fill).
