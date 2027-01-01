@@ -3972,6 +3972,7 @@ GameObject:
   - component: {fileID: 738351175}
   - component: {fileID: 738351176}
   - component: {fileID: 738351177}
+  - component: {fileID: 738351178}
   m_Layer: 0
   m_Name: BattleManager
   m_TagString: Untagged
@@ -4861,3 +4862,16 @@ MonoBehaviour:
   selection: {fileID: 738351160}
   canvasSortingOrder: 15
   initialPoolSize: 12
+--- !u!114 &738351178
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 738351159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4d40dd6862304ec98ce0add50ea49934, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: SRPG::TutorialOverlay
+  content: {fileID: 11400000, guid: 698987258a21454cba1cd5ef22bea854, type: 2}
